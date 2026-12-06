@@ -10,6 +10,8 @@
 #include <stdexcept>
 #include <utility>
 #include <vector>
+#include <type_traits>
+#include <litecore/typed_tensor.hpp>
 
 namespace litecore {
 
@@ -217,6 +219,9 @@ public:
             throw std::invalid_argument("matmul expects [m,k] and [k,n] tensors");
         const auto m = a.shape()[0], k = a.shape()[1], n = b.shape()[1];
         std::vector<float> y(m * n, 0.0f);
+#ifdef _OPENMP
+#pragma omp parallel for
+#endif
         for (std::size_t i = 0; i < m; ++i)
             for (std::size_t p = 0; p < k; ++p) {
                 const float av = a.s_->data[i * k + p];
@@ -364,13 +369,14 @@ public:
 struct QuantizedTensor { std::vector<std::size_t> shape; std::vector<std::int8_t> data; float scale=1; };
 inline QuantizedTensor quantize_int8(const Tensor& t){float maxv=0;for(float x:t.values())maxv=std::max(maxv,std::fabs(x));float scale=maxv>0?maxv/127.0f:1.0f;QuantizedTensor q{t.shape(),{},scale};q.data.reserve(t.size());for(float x:t.values())q.data.push_back(static_cast<std::int8_t>(std::clamp(std::lround(x/scale),-127l,127l)));return q;}
 inline Tensor dequantize(const QuantizedTensor& q){std::vector<float> v;v.reserve(q.data.size());for(auto x:q.data)v.push_back(static_cast<float>(x)*q.scale);return Tensor(q.shape,std::move(v));}
+inline QuantizedTensor quantized_matmul(const QuantizedTensor& a,const QuantizedTensor& b){if(a.shape.size()!=2||b.shape.size()!=2||a.shape[1]!=b.shape[0]||a.data.size()!=a.shape[0]*a.shape[1]||b.data.size()!=b.shape[0]*b.shape[1])throw std::invalid_argument("quantized matmul shape mismatch");auto m=a.shape[0],k=a.shape[1],n=b.shape[1];std::vector<std::int32_t> acc(m*n);for(std::size_t i=0;i<m;++i)for(std::size_t x=0;x<k;++x)for(std::size_t j=0;j<n;++j)acc[i*n+j]+=static_cast<int>(a.data[i*k+x])*static_cast<int>(b.data[x*n+j]);std::int32_t mx=1;for(auto x:acc)mx=std::max(mx,std::abs(x));QuantizedTensor c{{m,n},std::vector<std::int8_t>(m*n),a.scale*b.scale*mx/127.0f};for(std::size_t i=0;i<c.data.size();++i)c.data[i]=static_cast<std::int8_t>(std::clamp(std::lround(static_cast<float>(acc[i])/mx*127),-127l,127l));return c;}
 
 class ReLU { public: Tensor operator()(const Tensor& x) const { return x.relu(); } };
 class Sigmoid { public: Tensor operator()(const Tensor& x) const { return x.sigmoid(); } };
 class Tanh { public: Tensor operator()(const Tensor& x) const { return x.tanh(); } };
 class Softmax { public: Tensor operator()(const Tensor& x) const { return x.softmax(); } };
 class LayerNorm { float eps_; public: explicit LayerNorm(float eps=1e-5f):eps_(eps){} Tensor operator()(const Tensor& x)const{return x.layer_norm(eps_);} };
-class Sequential { std::vector<std::function<Tensor(const Tensor&)>> layers_; public: template<class Layer> Sequential& add(Layer layer){layers_.emplace_back([layer](const Tensor& x){return layer(x);});return *this;} Tensor forward(Tensor x)const{for(const auto& layer:layers_)x=layer(x);return x;} };
+class Sequential { std::vector<std::function<Tensor(const Tensor&)>> layers_; std::vector<Module*> modules_; public: template<class Layer> requires (!std::is_base_of_v<Module,Layer>) Sequential& add(Layer layer){layers_.emplace_back([layer](const Tensor& x){return layer(x);});return *this;} Sequential& add(Module& layer){modules_.push_back(&layer);layers_.emplace_back([&layer](const Tensor& x){return layer.forward(x);});return *this;} Tensor forward(Tensor x)const{for(const auto& layer:layers_)x=layer(x);return x;} std::vector<Tensor*> parameters(){std::vector<Tensor*> p;for(auto* m:modules_){auto q=m->parameters();p.insert(p.end(),q.begin(),q.end());}return p;} };
 
 class MemoryPool { std::vector<std::vector<std::byte>> free_;std::size_t cached_=0,allocations_=0;public:std::vector<std::byte> acquire(std::size_t n){++allocations_;for(auto i=free_.begin();i!=free_.end();++i)if(i->size()>=n){auto b=std::move(*i);cached_-=b.size();free_.erase(i);b.resize(n);return b;}return std::vector<std::byte>(n);}void release(std::vector<std::byte> b){cached_+=b.size();free_.push_back(std::move(b));}std::size_t cached_bytes()const{return cached_;}std::size_t allocation_count()const{return allocations_;}void clear(){free_.clear();cached_=0;}};
 

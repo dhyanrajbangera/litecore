@@ -25,5 +25,8 @@ int main(){
  auto dropped=Dropout(.5f,9)(Tensor({8},{1,1,1,1,1,1,1,1}));check(dropped.size()==8,"dropout");
  MemoryPool pool;auto block=pool.acquire(32);pool.release(std::move(block));check(pool.cached_bytes()==32&&pool.allocation_count()==1,"memory pool accounting");
  check(layer.parameters().size()==2,"module parameter registry");
+ Sequential full;full.add(layer);check(full.parameters().size()==2,"sequential parameter registry");
+ Tensor64 precise({2},{1.25,2.5});near(static_cast<float>(precise.sum()),3.75f,"float64 tensor");IntTensor ints({2},{2,3});check(ints.sum()==5,"integer tensor");
+ auto qa=quantize_int8(Tensor({2,2},{1,2,3,4})),qb=quantize_int8(Tensor({2,1},{2,1}));auto qc=dequantize(quantized_matmul(qa,qb));near(qc.values()[0],4, "quantized matmul");near(qc.values()[1],10,"quantized matmul second");
  std::cout<<"Litecore checks passed; training loss "<<mse(layer.forward(p),y).values()[0]<<"\n";
 }
