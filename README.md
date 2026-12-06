@@ -13,6 +13,10 @@ ctest --test-dir build --output-on-failure
 
 Needs CMake 3.20+ and any C++20 compiler. No external runtime library is required. Set `-DLITECORE_BUILD_BENCHMARKS=ON` for a simple local matmul timing executable; timings are measurements from your machine and are not comparative claims.
 
+## Optional CUDA backend
+
+Install the NVIDIA CUDA Toolkit and configure with `-DLITECORE_ENABLE_CUDA=ON`. This builds `litecore_cuda` with standalone device-side vector addition and 2D matrix multiplication APIs from `<litecore/cuda.hpp>`. CUDA remains optional; the default CPU build does not look for or link CUDA. Run the CUDA smoke test with CTest on a CUDA-capable machine.
+
 ## API
 
 ```cpp
