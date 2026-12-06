@@ -14,7 +14,8 @@
 | Weight decay, module registration inside Sequential | Not implemented |
 | Pool integrated with tensor lifetime / allocator | Not implemented |
 | SIMD/OpenMP CPU kernels | Not implemented |
-| CUDA | Not built: GPU is present, but CUDA toolkit/nvcc is absent |
+| CUDA elementwise add and 2D matmul kernels | Compiled with CUDA 13.5 and run on RTX 5050; direct smoke test passes |
+| CMake CUDA enable path | Still unverified: CMake compiler detection on this mixed Zig/MSVC Windows toolchain fails |
 | External benchmark comparisons | Not performed |
 
 CUDA verification requires installing a compatible NVIDIA CUDA Toolkit and compiling the optional `.cu` backend on this device. Current verified build uses Zig Clang + CMake/Ninja on CPU.
