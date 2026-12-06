@@ -28,5 +28,7 @@ int main(){
  Sequential full;full.add(layer);check(full.parameters().size()==2,"sequential parameter registry");
  Tensor64 precise({2},{1.25,2.5});near(static_cast<float>(precise.sum()),3.75f,"float64 tensor");IntTensor ints({2},{2,3});check(ints.sum()==5,"integer tensor");
  auto qa=quantize_int8(Tensor({2,2},{1,2,3,4})),qb=quantize_int8(Tensor({2,1},{2,1}));auto qc=dequantize(quantized_matmul(qa,qb));check(std::fabs(qc.values()[0]-4)<.1f&&std::fabs(qc.values()[1]-10)<.1f,"quantized matmul");
+ auto st0=allocation_stats();{Tensor pooled({32},{std::vector<float>(32,1)});pooled.zero_grad();}auto st1=allocation_stats();check(st1.allocations>st0.allocations,"tensor allocator diagnostics");
+ Tensor wd({1},{2},true);wd.zero_grad();wd.backward();SGD decay(.1f,.5f);decay.step(wd);check(wd.values()[0]<2,"weight decay");
  std::cout<<"Litecore checks passed; training loss "<<mse(layer.forward(p),y).values()[0]<<"\n";
 }

@@ -36,3 +36,10 @@ Available operations: add, subtract, multiply, divide (with broadcasting); resha
 ## Design and current limits
 
 The project favors a small, readable baseline over claiming speed without comparisons. It currently supports float32 only, contiguous storage, and 2D matmul. There is no CUDA implementation, memory pool, quantization, SIMD/OpenMP kernel, serialization, slicing/indexing, cross entropy, normalization, dropout, Sequential container, momentum, or Adam yet. The test suite is deliberately dependency-free. See `docs/ROADMAP.md` for extension stages.
+## Design and current limits
+
+Float32 Tensor data and gradient buffers use a reusable pooled allocator; inspect `allocation_stats()` and call `trim_tensor_pool()` to release cached blocks. `BasicTensor<T>` supplies storage, indexing, and sum for double and signed integer types, without autograd. `Module` exposes trainable parameters; `Sequential` can register modules by reference; SGD, MomentumSGD, and Adam support weight decay and can step a module. Keep modules alive while a Sequential refers to them.
+
+Enable `-DLITECORE_BUILD_BENCHMARKS=ON` for Litecore timing and an optional Eigen comparison (`find_package(Eigen3)`). `benchmarks/pytorch_compare.py` runs a PyTorch CPU timing when PyTorch is installed. These report local measurements, not precomputed performance claims.
+
+CUDA kernels are a separate backend API rather than automatic Tensor device dispatch. `BasicTensor<T>` currently provides storage/indexing/sum, not autograd or broad elementwise operations. See `docs/ROADMAP.md` for the support boundary.

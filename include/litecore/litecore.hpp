@@ -11,9 +11,28 @@
 #include <utility>
 #include <vector>
 #include <type_traits>
+#include <unordered_map>
+#include <mutex>
 #include <litecore/typed_tensor.hpp>
 
 namespace litecore {
+
+namespace detail {
+struct AllocationPool {
+    inline static std::mutex mutex; inline static std::unordered_map<std::size_t,std::vector<void*>> free;
+    inline static std::size_t allocations=0,reuses=0,cached=0;
+};
+template<class T> struct PooledAllocator {
+    using value_type=T; PooledAllocator() noexcept=default; template<class U>PooledAllocator(const PooledAllocator<U>&) noexcept{}
+    T* allocate(std::size_t n){if(!n)return nullptr;const auto bytes=n*sizeof(T);auto& p=AllocationPool::mutex;std::lock_guard<std::mutex> lock(p);auto& bucket=AllocationPool::free[bytes];if(!bucket.empty()){auto* q=static_cast<T*>(bucket.back());bucket.pop_back();AllocationPool::cached-=bytes;++AllocationPool::reuses;return q;}++AllocationPool::allocations;return static_cast<T*>(::operator new(bytes));}
+    void deallocate(T* p,std::size_t n)noexcept{if(!p)return;const auto bytes=n*sizeof(T);std::lock_guard<std::mutex> lock(AllocationPool::mutex);AllocationPool::free[bytes].push_back(p);AllocationPool::cached+=bytes;}
+    template<class U>bool operator==(const PooledAllocator<U>&)const noexcept{return true;}
+};
+using FloatBuffer=std::vector<float,PooledAllocator<float>>;
+}
+struct AllocationStats{std::size_t allocations,reuses,cached_bytes;};
+inline AllocationStats allocation_stats(){auto& p=detail::AllocationPool::mutex;std::lock_guard<std::mutex> lock(p);return {detail::AllocationPool::allocations,detail::AllocationPool::reuses,detail::AllocationPool::cached};}
+inline void trim_tensor_pool(){auto& p=detail::AllocationPool::mutex;std::lock_guard<std::mutex> lock(p);for(auto& [n,b]:detail::AllocationPool::free)for(void* x:b)::operator delete(x);detail::AllocationPool::free.clear();detail::AllocationPool::cached=0;}
 
 class Tensor {
     friend class SGD;
@@ -23,12 +42,12 @@ class Tensor {
     using Ptr = std::shared_ptr<State>;
     struct Edge {
         Ptr parent;
-        std::function<void(const std::vector<float>&)> propagate;
+        std::function<void(const detail::FloatBuffer&)> propagate;
     };
     struct State {
         std::vector<std::size_t> shape;
-        std::vector<float> data;
-        std::vector<float> grad;
+        detail::FloatBuffer data;
+        detail::FloatBuffer grad;
         bool requires_grad = false;
         std::vector<Edge> edges;
     };
@@ -45,11 +64,11 @@ class Tensor {
         }
         return n;
     }
-    static Tensor result(std::vector<std::size_t> shape, std::vector<float> data,
+    template<class Values> static Tensor result(std::vector<std::size_t> shape, Values&& data,
                          std::vector<Edge> edges = {}) {
         auto p = std::make_shared<State>();
         p->shape = std::move(shape);
-        p->data = std::move(data);
+        p->data.assign(data.begin(),data.end());
         p->edges = std::move(edges);
         p->requires_grad = !p->edges.empty();
         return Tensor(std::move(p));
@@ -88,7 +107,7 @@ public:
         if (count(shape) != values.size()) throw std::invalid_argument("data size does not match shape");
         s_ = std::make_shared<State>();
         s_->shape = std::move(shape);
-        s_->data = std::move(values);
+        s_->data.assign(values.begin(),values.end());
         s_->requires_grad = requires_grad;
     }
     static Tensor scalar(float value, bool requires_grad = false) { return Tensor({}, {value}, requires_grad); }
@@ -104,15 +123,15 @@ public:
     }
 
     const std::vector<std::size_t>& shape() const { return s_->shape; }
-    const std::vector<float>& values() const { return s_->data; }
-    const std::vector<float>& grad() const { return s_->grad; }
+    const detail::FloatBuffer& values() const { return s_->data; }
+    const detail::FloatBuffer& grad() const { return s_->grad; }
     bool requires_grad() const { return s_->requires_grad; }
     std::size_t size() const { return s_->data.size(); }
 
     Tensor reshape(std::vector<std::size_t> shape) const {
         if (count(shape) != size()) throw std::invalid_argument("reshape must preserve element count");
         auto parent = s_;
-        auto out = result(std::move(shape), s_->data, {});
+        auto out = result(std::move(shape), std::vector<float>(s_->data.begin(),s_->data.end()), {});
         if (parent->requires_grad) {
             out.s_->requires_grad = true;
             out.s_->edges.push_back({parent, [parent](const auto& g) {
@@ -184,7 +203,7 @@ public:
         return result(sh, std::move(y), std::move(e));
     }
     friend Tensor operator*(const Tensor& a, float k) {
-        std::vector<float> y = a.s_->data;
+        std::vector<float> y(a.s_->data.begin(),a.s_->data.end());
         for (auto& v : y) v *= k;
         std::vector<Edge> e;
         if (a.requires_grad()) { auto p = a.s_; e.push_back({p, [p, k](const auto& g) {
@@ -241,7 +260,7 @@ public:
         return result({m, n}, std::move(y), std::move(e));
     }
     Tensor relu() const {
-        std::vector<float> y = s_->data;
+        std::vector<float> y(s_->data.begin(),s_->data.end());
         for (auto& v : y) v = std::max(0.0f, v);
         std::vector<Edge> e;
         if (requires_grad()) { auto p = s_; e.push_back({p, [p](const auto& g) {
@@ -282,7 +301,7 @@ public:
             if (p->grad.empty()) p->grad.assign(p->data.size(), 0.0f);
             for (auto& v : p->grad) v += g[0];
         }}); }
-        return result({}, {total}, std::move(e));
+        return result({}, std::vector<float>{total}, std::move(e));
     }
     Tensor sum(std::size_t axis) const {
         if(axis>=shape().size())throw std::out_of_range("reduction axis");
@@ -325,9 +344,10 @@ class Module { public: virtual ~Module()=default; virtual Tensor forward(const T
 class Linear : public Module {
     Tensor weight_;
     Tensor bias_;
+    static Tensor make_weight(std::size_t inputs,std::size_t outputs,unsigned seed){auto r=Tensor::randn({inputs,outputs},seed,std::sqrt(2.0f/static_cast<float>(inputs)));return Tensor({inputs,outputs},std::vector<float>(r.values().begin(),r.values().end()),true);}
 public:
     Linear(std::size_t inputs, std::size_t outputs, unsigned seed = std::random_device{}())
-        : weight_(Tensor({inputs, outputs}, Tensor::randn({inputs, outputs}, seed, std::sqrt(2.0f / static_cast<float>(inputs))).values(), true)),
+        : weight_(make_weight(inputs,outputs,seed)),
           bias_(Tensor::zeros({outputs}, true)) {}
     Tensor forward(const Tensor& x) const override { return Tensor::matmul(x, weight_) + bias_; }
     std::vector<Tensor*> parameters() override { return {&weight_,&bias_}; }
@@ -337,33 +357,36 @@ public:
 
 class SGD {
     friend class MomentumSGD; friend class Adam;
-    float learning_rate_;
+    float learning_rate_, weight_decay_;
 public:
-    explicit SGD(float learning_rate) : learning_rate_(learning_rate) {
-        if (!(learning_rate > 0.0f)) throw std::invalid_argument("learning rate must be positive");
+    explicit SGD(float learning_rate,float weight_decay=0.0f) : learning_rate_(learning_rate),weight_decay_(weight_decay) {
+        if (!(learning_rate > 0.0f)||weight_decay<0) throw std::invalid_argument("invalid SGD settings");
     }
     void step(Tensor& parameter) const {
         if (!parameter.requires_grad()) throw std::invalid_argument("parameter does not track gradients");
         if (parameter.grad().size() != parameter.size()) throw std::logic_error("call backward before optimizer step");
         // Tensor's public values are immutable; the small optimizer is implemented through a trainable update helper.
         for (std::size_t i = 0; i < parameter.s_->data.size(); ++i)
-            parameter.s_->data[i] -= learning_rate_ * parameter.s_->grad[i];
+            parameter.s_->data[i] -= learning_rate_ * (parameter.s_->grad[i]+weight_decay_*parameter.s_->data[i]);
     }
     void step(Linear& layer) const { step(layer.weight()); step(layer.bias()); }
+    void step(Module& module) const { for(auto* p:module.parameters()) step(*p); }
 };
 
 class MomentumSGD {
-    float lr_, momentum_; std::vector<float> velocity_;
+    float lr_, momentum_,wd_; std::unordered_map<const void*,std::vector<float>> velocity_;
 public:
-    MomentumSGD(float lr,float momentum=0.9f):lr_(lr),momentum_(momentum){if(lr<=0||momentum<0||momentum>=1)throw std::invalid_argument("invalid momentum SGD settings");}
-    void step(Tensor& p){if(p.grad().size()!=p.size())throw std::logic_error("call backward before optimizer step");if(velocity_.size()!=p.size())velocity_.assign(p.size(),0);for(std::size_t i=0;i<p.size();++i){velocity_[i]=momentum_*velocity_[i]+p.grad()[i];p.s_->data[i]-=lr_*velocity_[i];}}
+    MomentumSGD(float lr,float momentum=0.9f,float weight_decay=0):lr_(lr),momentum_(momentum),wd_(weight_decay){if(lr<=0||momentum<0||momentum>=1||weight_decay<0)throw std::invalid_argument("invalid momentum SGD settings");}
+    void step(Tensor& p){if(p.grad().size()!=p.size())throw std::logic_error("call backward before optimizer step");auto& v=velocity_[p.s_.get()];if(v.size()!=p.size())v.assign(p.size(),0);for(std::size_t i=0;i<p.size();++i){v[i]=momentum_*v[i]+p.grad()[i]+wd_*p.s_->data[i];p.s_->data[i]-=lr_*v[i];}}
+    void step(Module& module){for(auto* p:module.parameters())step(*p);}
 };
 
 class Adam {
-    float lr_,b1_,b2_,eps_; std::size_t step_=0; std::vector<float> m_,v_;
+    float lr_,b1_,b2_,eps_,wd_; std::size_t step_=0; struct State{std::vector<float> m,v;std::size_t step=0;};std::unordered_map<const void*,State> states_;
 public:
-    explicit Adam(float lr=1e-3f,float beta1=.9f,float beta2=.999f,float eps=1e-8f):lr_(lr),b1_(beta1),b2_(beta2),eps_(eps){if(lr<=0||beta1<=0||beta1>=1||beta2<=0||beta2>=1||eps<=0)throw std::invalid_argument("invalid Adam settings");}
-    void step(Tensor& p){if(p.grad().size()!=p.size())throw std::logic_error("call backward before optimizer step");if(m_.size()!=p.size()){m_.assign(p.size(),0);v_.assign(p.size(),0);}++step_;const float c1=1-std::pow(b1_,static_cast<float>(step_)),c2=1-std::pow(b2_,static_cast<float>(step_));for(std::size_t i=0;i<p.size();++i){auto g=p.grad()[i];m_[i]=b1_*m_[i]+(1-b1_)*g;v_[i]=b2_*v_[i]+(1-b2_)*g*g;p.s_->data[i]-=lr_*(m_[i]/c1)/(std::sqrt(v_[i]/c2)+eps_);}}
+    explicit Adam(float lr=1e-3f,float beta1=.9f,float beta2=.999f,float eps=1e-8f,float weight_decay=0):lr_(lr),b1_(beta1),b2_(beta2),eps_(eps),wd_(weight_decay){if(lr<=0||beta1<=0||beta1>=1||beta2<=0||beta2>=1||eps<=0||weight_decay<0)throw std::invalid_argument("invalid Adam settings");}
+    void step(Tensor& p){if(p.grad().size()!=p.size())throw std::logic_error("call backward before optimizer step");auto& s=states_[p.s_.get()];if(s.m.size()!=p.size()){s.m.assign(p.size(),0);s.v.assign(p.size(),0);s.step=0;}++s.step;const float c1=1-std::pow(b1_,static_cast<float>(s.step)),c2=1-std::pow(b2_,static_cast<float>(s.step));for(std::size_t i=0;i<p.size();++i){auto g=p.grad()[i]+wd_*p.s_->data[i];s.m[i]=b1_*s.m[i]+(1-b1_)*g;s.v[i]=b2_*s.v[i]+(1-b2_)*g*g;p.s_->data[i]-=lr_*(s.m[i]/c1)/(std::sqrt(s.v[i]/c2)+eps_);}}
+    void step(Module& module){for(auto* p:module.parameters())step(*p);}
 };
 
 struct QuantizedTensor { std::vector<std::size_t> shape; std::vector<std::int8_t> data; float scale=1; };

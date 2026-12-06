@@ -2,16 +2,16 @@
 
 | Area | Status |
 |---|---|
-| CPU C++20 build, tensors, autodiff and neural API | Implemented; float32 autograd core with tests |
-| Additional dtype containers | Float64 and signed integer storage/reduction/index support via `BasicTensor<T>`; autodiff remains float32 |
-| Reductions | Sum/mean over all elements and sum/mean along a selected axis with gradients |
-| Model/parameter registry | `Module` interface, Linear parameter enumeration, Sequential module composition |
-| Optimizers | SGD, momentum SGD, Adam; weight decay remains future work |
-| Buffer reuse | Standalone byte pool and counters; Tensor allocator is not pool-backed |
-| Quantization | INT8 quantize/dequantize and quantized 2D matrix multiplication |
-| CUDA | Vector add and 2D matmul compiled with CUDA 13.5 and executed on RTX 5050; smoke test passes |
-| CUDA CMake target | CMake compiler detection remains environment-sensitive; direct NVCC build/test is verified |
-| CPU optimization | Optional OpenMP-enabled matmul row loop; SIMD specialization not included |
-| Benchmarks | Local matmul smoke timer; no external framework comparison |
+| C++20 CPU build and CI | Implemented; tested with CMake/Ninja |
+| Float32 tensor and gradient allocations | Integrated pooled allocator; reuse/allocation diagnostics; explicit trim |
+| BasicTensor double and signed integer | Storage, indexing and full sum; no autodiff or elementwise API |
+| Autodiff, broadcasting, matrix multiplication, reductions | Float32 operations; scalar backward; axis sum/mean |
+| Modules | Linear parameter enumeration; Sequential references modules and aggregates parameters |
+| Optimizers | SGD, momentum SGD, Adam, weight decay; per-parameter optimizer state |
+| CUDA | Add and 2D matmul compiled/run on RTX 5050; direct smoke tests pass |
+| Quantization | INT8 quantize/dequantize and quantized 2D matmul |
+| CPU parallelism | Optional OpenMP matmul row parallelism |
+| Benchmarks | Litecore timing plus optional Eigen comparison target; PyTorch timing script; neither external package is required |
+| Remaining | Tensor views, richer dtype operations/autodiff, automatic CUDA dispatch, CUDA CMake/MSVC detection polish, comprehensive independent framework performance studies |
 
-CUDA Windows build command needs a Visual Studio Developer Command Prompt with the CUDA Toolkit selected. The standard CMake CPU-only build stays independent of CUDA.
+Benchmarks produce measurements only when run locally. Do not claim a speedup without comparing the same shapes, dtype, threads, warmup and hardware.
