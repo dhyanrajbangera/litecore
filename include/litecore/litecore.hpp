@@ -173,15 +173,15 @@ public:
         const auto sh = broadcast_shape(a.shape(), b.shape());
         std::vector<float> y(count(sh));
         for (std::size_t i = 0; i < y.size(); ++i)
-            y[i] = a.s_->data[broadcast_index(i, sh, a.shape())] + b.s_->data[broadcast_index(i, sh, b.shape())];
+            y[i] = a.s_->data[Tensor::broadcast_index(i, sh, a.shape())] + b.s_->data[Tensor::broadcast_index(i, sh, b.shape())];
         std::vector<Edge> e;
         if (a.requires_grad()) { auto p = a.s_; e.push_back({p, [p, sh](const auto& g) {
             if (p->grad.empty()) p->grad.assign(p->data.size(), 0.0f);
-            for (std::size_t i = 0; i < g.size(); ++i) p->grad[broadcast_index(i, sh, p->shape)] += g[i];
+            for (std::size_t i = 0; i < g.size(); ++i) p->grad[Tensor::broadcast_index(i, sh, p->shape)] += g[i];
         }}); }
         if (b.requires_grad()) { auto p = b.s_; e.push_back({p, [p, sh](const auto& g) {
             if (p->grad.empty()) p->grad.assign(p->data.size(), 0.0f);
-            for (std::size_t i = 0; i < g.size(); ++i) p->grad[broadcast_index(i, sh, p->shape)] += g[i];
+            for (std::size_t i = 0; i < g.size(); ++i) p->grad[Tensor::broadcast_index(i, sh, p->shape)] += g[i];
         }}); }
         return result(sh, std::move(y), std::move(e));
     }
@@ -190,15 +190,15 @@ public:
         const auto sh = broadcast_shape(a.shape(), b.shape());
         std::vector<float> y(count(sh));
         for (std::size_t i = 0; i < y.size(); ++i)
-            y[i] = a.s_->data[broadcast_index(i, sh, a.shape())] * b.s_->data[broadcast_index(i, sh, b.shape())];
+            y[i] = a.s_->data[Tensor::broadcast_index(i, sh, a.shape())] * b.s_->data[Tensor::broadcast_index(i, sh, b.shape())];
         std::vector<Edge> e;
         if (a.requires_grad()) { auto p = a.s_; auto q = b.s_; e.push_back({p, [p, q, sh](const auto& g) {
             if (p->grad.empty()) p->grad.assign(p->data.size(), 0.0f);
-            for (std::size_t i = 0; i < g.size(); ++i) p->grad[broadcast_index(i, sh, p->shape)] += g[i] * q->data[broadcast_index(i, sh, q->shape)];
+            for (std::size_t i = 0; i < g.size(); ++i) p->grad[Tensor::broadcast_index(i, sh, p->shape)] += g[i] * q->data[Tensor::broadcast_index(i, sh, q->shape)];
         }}); }
         if (b.requires_grad()) { auto p = b.s_; auto q = a.s_; e.push_back({p, [p, q, sh](const auto& g) {
             if (p->grad.empty()) p->grad.assign(p->data.size(), 0.0f);
-            for (std::size_t i = 0; i < g.size(); ++i) p->grad[broadcast_index(i, sh, p->shape)] += g[i] * q->data[broadcast_index(i, sh, q->shape)];
+            for (std::size_t i = 0; i < g.size(); ++i) p->grad[Tensor::broadcast_index(i, sh, p->shape)] += g[i] * q->data[Tensor::broadcast_index(i, sh, q->shape)];
         }}); }
         return result(sh, std::move(y), std::move(e));
     }
@@ -217,18 +217,18 @@ public:
         const auto sh = broadcast_shape(a.shape(), b.shape());
         std::vector<float> y(count(sh));
         for (std::size_t i = 0; i < y.size(); ++i) {
-            const auto ai = broadcast_index(i, sh, a.shape()), bi = broadcast_index(i, sh, b.shape());
+            const auto ai = Tensor::broadcast_index(i, sh, a.shape()), bi = Tensor::broadcast_index(i, sh, b.shape());
             if (b.s_->data[bi] == 0.0f) throw std::domain_error("division by zero");
             y[i] = a.s_->data[ai] / b.s_->data[bi];
         }
         std::vector<Edge> e;
         if (a.requires_grad()) { auto p=a.s_; auto q=b.s_; e.push_back({p,[p,q,sh](const auto& g){
             if(p->grad.empty()) p->grad.assign(p->data.size(),0.0f);
-            for(std::size_t i=0;i<g.size();++i) p->grad[broadcast_index(i,sh,p->shape)]+=g[i]/q->data[broadcast_index(i,sh,q->shape)];
+            for(std::size_t i=0;i<g.size();++i) p->grad[Tensor::broadcast_index(i,sh,p->shape)]+=g[i]/q->data[Tensor::broadcast_index(i,sh,q->shape)];
         }}); }
         if (b.requires_grad()) { auto p=b.s_; auto q=a.s_; e.push_back({p,[p,q,sh](const auto& g){
             if(p->grad.empty()) p->grad.assign(p->data.size(),0.0f);
-            for(std::size_t i=0;i<g.size();++i) { auto pi=broadcast_index(i,sh,p->shape), qi=broadcast_index(i,sh,q->shape); p->grad[pi]-=g[i]*q->data[qi]/(p->data[pi]*p->data[pi]); }
+            for(std::size_t i=0;i<g.size();++i) { auto pi=Tensor::broadcast_index(i,sh,p->shape), qi=Tensor::broadcast_index(i,sh,q->shape); p->grad[pi]-=g[i]*q->data[qi]/(p->data[pi]*p->data[pi]); }
         }}); }
         return result(sh,std::move(y),std::move(e));
     }

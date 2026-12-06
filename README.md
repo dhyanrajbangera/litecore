@@ -43,3 +43,5 @@ Float32 Tensor data and gradient buffers use a reusable pooled allocator; inspec
 Enable `-DLITECORE_BUILD_BENCHMARKS=ON` for Litecore timing and an optional Eigen comparison (`find_package(Eigen3)`). `benchmarks/pytorch_compare.py` runs a PyTorch CPU timing when PyTorch is installed. These report local measurements, not precomputed performance claims.
 
 CUDA kernels are a separate backend API rather than automatic Tensor device dispatch. `BasicTensor<T>` currently provides storage/indexing/sum, not autograd or broad elementwise operations. See `docs/ROADMAP.md` for the support boundary.
+
+`BasicTensor<T>` supports float64 and signed integer storage with indexing, same-shape add/subtract/multiply, and sum. Float64 supports reverse gradients for these operations; integer tensors intentionally do not track gradients. `DeviceTensor` dispatches add and 2D matmul to CUDA when either input is marked CUDA, while CPU remains the default. The current CUDA wrapper copies data to/from device per operation; it does not keep persistent GPU allocations.
