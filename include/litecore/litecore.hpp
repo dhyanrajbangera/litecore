@@ -181,6 +181,25 @@ public:
         return result(a.shape(), std::move(y), std::move(e));
     }
     friend Tensor operator*(float k, const Tensor& a) { return a * k; }
+    friend Tensor operator/(const Tensor& a, const Tensor& b) {
+        const auto sh = broadcast_shape(a.shape(), b.shape());
+        std::vector<float> y(count(sh));
+        for (std::size_t i = 0; i < y.size(); ++i) {
+            const auto ai = broadcast_index(i, sh, a.shape()), bi = broadcast_index(i, sh, b.shape());
+            if (b.s_->data[bi] == 0.0f) throw std::domain_error("division by zero");
+            y[i] = a.s_->data[ai] / b.s_->data[bi];
+        }
+        std::vector<Edge> e;
+        if (a.requires_grad()) { auto p=a.s_; auto q=b.s_; e.push_back({p,[p,q,sh](const auto& g){
+            if(p->grad.empty()) p->grad.assign(p->data.size(),0.0f);
+            for(std::size_t i=0;i<g.size();++i) p->grad[broadcast_index(i,sh,p->shape)]+=g[i]/q->data[broadcast_index(i,sh,q->shape)];
+        }}); }
+        if (b.requires_grad()) { auto p=b.s_; auto q=a.s_; e.push_back({p,[p,q,sh](const auto& g){
+            if(p->grad.empty()) p->grad.assign(p->data.size(),0.0f);
+            for(std::size_t i=0;i<g.size();++i) { auto pi=broadcast_index(i,sh,p->shape), qi=broadcast_index(i,sh,q->shape); p->grad[pi]-=g[i]*q->data[qi]/(p->data[pi]*p->data[pi]); }
+        }}); }
+        return result(sh,std::move(y),std::move(e));
+    }
 
     static Tensor matmul(const Tensor& a, const Tensor& b) {
         if (a.shape().size() != 2 || b.shape().size() != 2 || a.shape()[1] != b.shape()[0])
@@ -214,6 +233,16 @@ public:
             for (std::size_t i = 0; i < g.size(); ++i) if (p->data[i] > 0.0f) p->grad[i] += g[i];
         }}); }
         return result(shape(), std::move(y), std::move(e));
+    }
+    Tensor sigmoid() const {
+        std::vector<float> y(size()); for(std::size_t i=0;i<size();++i) y[i]=1.0f/(1.0f+std::exp(-s_->data[i]));
+        std::vector<Edge> e; if(requires_grad()){auto p=s_; auto values=y; e.push_back({p,[p,values](const auto& g){if(p->grad.empty())p->grad.assign(p->data.size(),0.0f);for(std::size_t i=0;i<g.size();++i)p->grad[i]+=g[i]*values[i]*(1-values[i]);}});}
+        return result(shape(),std::move(y),std::move(e));
+    }
+    Tensor tanh() const {
+        std::vector<float> y(size()); for(std::size_t i=0;i<size();++i) y[i]=std::tanh(s_->data[i]);
+        std::vector<Edge> e; if(requires_grad()){auto p=s_; auto values=y; e.push_back({p,[p,values](const auto& g){if(p->grad.empty())p->grad.assign(p->data.size(),0.0f);for(std::size_t i=0;i<g.size();++i)p->grad[i]+=g[i]*(1-values[i]*values[i]);}});}
+        return result(shape(),std::move(y),std::move(e));
     }
     Tensor sum() const {
         const float total = std::accumulate(s_->data.begin(), s_->data.end(), 0.0f);
@@ -254,7 +283,7 @@ class Linear {
     Tensor bias_;
 public:
     Linear(std::size_t inputs, std::size_t outputs, unsigned seed = std::random_device{}())
-        : weight_(Tensor::randn({inputs, outputs}, seed, std::sqrt(2.0f / static_cast<float>(inputs))), true),
+        : weight_(Tensor({inputs, outputs}, Tensor::randn({inputs, outputs}, seed, std::sqrt(2.0f / static_cast<float>(inputs))).values(), true)),
           bias_(Tensor::zeros({outputs}, true)) {}
     Tensor forward(const Tensor& x) const { return Tensor::matmul(x, weight_) + bias_; }
     Tensor& weight() { return weight_; }
@@ -276,5 +305,9 @@ public:
     }
     void step(Linear& layer) const { step(layer.weight()); step(layer.bias()); }
 };
+
+class ReLU { public: Tensor operator()(const Tensor& x) const { return x.relu(); } };
+class Sigmoid { public: Tensor operator()(const Tensor& x) const { return x.sigmoid(); } };
+class Tanh { public: Tensor operator()(const Tensor& x) const { return x.tanh(); } };
 
 } // namespace litecore

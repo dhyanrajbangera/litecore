@@ -1,6 +1,6 @@
 # Litecore
 
-Litecore is a small, CPU-only C++20 neural network core. It keeps the initial surface deliberately narrow: contiguous `float` tensors, basic broadcasting, 2D matrix multiplication, reverse-mode gradients, one dense layer, mean squared error, and SGD. It has no runtime dependencies and no wrapper around another tensor library.
+Litecore is a small, CPU-only C++20 neural network core. Its initial surface is deliberately narrow: contiguous `float` tensors, broadcasting, 2D matrix multiplication, reverse-mode gradients, a dense layer, ReLU/sigmoid/tanh, mean squared error, and SGD. It has no runtime dependencies and no wrapper around another tensor library.
 
 ## Build
 
@@ -26,8 +26,8 @@ loss.backward();
 optimizer.step(layer);
 ```
 
-`Tensor::backward()` currently accepts scalar outputs. Call `zero_grad()` on trainable tensors before the next training step when you want fresh gradients. Matrix multiplication is a portable baseline implementation; no SIMD, OpenMP, CUDA, quantization, or memory pool is included.
+`Tensor::backward()` currently accepts scalar outputs. Matrix multiplication is a portable baseline implementation. CUDA, quantization, advanced optimizers, and memory pooling are not implemented in this release.
 
 ## Scope
 
-This is an intentionally compact starting framework, not a drop-in replacement for PyTorch or a performance claim. Supported dtypes are float32 only; tensors are contiguous; indexing and slicing, serialization, automatic mixed precision, convolution, normalization, dropout, and advanced optimizers are outside the initial scope.
+This is an intentionally compact framework, not a drop-in replacement for PyTorch or a performance claim. Supported dtype is float32; tensors are contiguous. Indexing and slicing, serialization, automatic mixed precision, convolution, normalization, dropout, and GPU execution remain future work.
