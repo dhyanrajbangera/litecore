@@ -18,5 +18,9 @@ int main(){
  bool threw=false;try{Tensor({2},{1,2})+Tensor({3},{1,2,3});}catch(const std::invalid_argument&){threw=true;}check(threw,"invalid broadcast");
  auto q=quantize_int8(a); auto dq=dequantize(q); check(std::fabs(dq.values()[0]-a.values()[0])<.02f,"int8 roundtrip");
  Tensor param({1},{1},true);param.zero_grad();auto gradloss=(param*param).sum();gradloss.backward();Adam adam(.1f);adam.step(param);check(param.values()[0]<1,"Adam update");
+ Tensor logits({2,2},{2,0,0,2},true),labels({2,2},{1,0,0,1});auto ce=cross_entropy(logits,labels);ce.backward();check(logits.grad().size()==4&&logits.grad()[0]<0,"cross entropy gradients");
+ auto norm=Tensor({1,2},{2,4}).layer_norm();near(norm.values()[0],-1,"layer norm");
+ Sequential seq;seq.add(ReLU{}).add(Sigmoid{});near(seq.forward(Tensor({1},{0})).values()[0],.5f,"sequential");
+ auto dropped=Dropout(.5f,9)(Tensor({8},{1,1,1,1,1,1,1,1}));check(dropped.size()==8,"dropout");
  std::cout<<"Litecore checks passed; training loss "<<mse(layer.forward(p),y).values()[0]<<"\n";
 }

@@ -255,6 +255,21 @@ public:
         std::vector<Edge> e; if(requires_grad()){auto p=s_; auto values=y; e.push_back({p,[p,values](const auto& g){if(p->grad.empty())p->grad.assign(p->data.size(),0.0f);for(std::size_t i=0;i<g.size();++i)p->grad[i]+=g[i]*(1-values[i]*values[i]);}});}
         return result(shape(),std::move(y),std::move(e));
     }
+    Tensor log() const {std::vector<float> y(size());for(std::size_t i=0;i<size();++i){if(s_->data[i]<=0)throw std::domain_error("log requires positive values");y[i]=std::log(s_->data[i]);}std::vector<Edge> e;if(requires_grad()){auto p=s_;e.push_back({p,[p](const auto& g){if(p->grad.empty())p->grad.assign(p->data.size(),0);for(std::size_t i=0;i<g.size();++i)p->grad[i]+=g[i]/p->data[i];}});}return result(shape(),std::move(y),std::move(e));}
+    Tensor softmax() const {
+        if(shape().empty()) throw std::invalid_argument("softmax requires a class axis");
+        const auto width=shape().back(), rows=size()/width; std::vector<float> y(size());
+        for(std::size_t r=0;r<rows;++r){float mx=*std::max_element(s_->data.begin()+r*width,s_->data.begin()+(r+1)*width),den=0;for(std::size_t j=0;j<width;++j){y[r*width+j]=std::exp(s_->data[r*width+j]-mx);den+=y[r*width+j];}for(std::size_t j=0;j<width;++j)y[r*width+j]/=den;}
+        std::vector<Edge> e; if(requires_grad()){auto p=s_;auto probs=y;e.push_back({p,[p,probs,width,rows](const auto& g){if(p->grad.empty())p->grad.assign(p->data.size(),0);for(std::size_t r=0;r<rows;++r){float dot=0;for(std::size_t j=0;j<width;++j)dot+=g[r*width+j]*probs[r*width+j];for(std::size_t j=0;j<width;++j)p->grad[r*width+j]+=probs[r*width+j]*(g[r*width+j]-dot);}}});}
+        return result(shape(),std::move(y),std::move(e));
+    }
+    Tensor layer_norm(float eps=1e-5f) const {
+        if(shape().empty()||eps<=0)throw std::invalid_argument("layer_norm requires rank >= 1 and positive epsilon");
+        const auto w=shape().back(),rows=size()/w;std::vector<float> y(size()),inv(rows);
+        for(std::size_t r=0;r<rows;++r){float mu=0;for(std::size_t j=0;j<w;++j)mu+=s_->data[r*w+j];mu/=w;float var=0;for(std::size_t j=0;j<w;++j){float d=s_->data[r*w+j]-mu;var+=d*d;}inv[r]=1/std::sqrt(var/w+eps);for(std::size_t j=0;j<w;++j)y[r*w+j]=(s_->data[r*w+j]-mu)*inv[r];}
+        std::vector<Edge> e;if(requires_grad()){auto p=s_;auto values=y;e.push_back({p,[p,values,inv,w,rows](const auto& g){if(p->grad.empty())p->grad.assign(p->data.size(),0);for(std::size_t r=0;r<rows;++r){float sg=0,sgx=0;for(std::size_t j=0;j<w;++j){sg+=g[r*w+j];sgx+=g[r*w+j]*values[r*w+j];}for(std::size_t j=0;j<w;++j)p->grad[r*w+j]+=inv[r]*(g[r*w+j]-sg/w-values[r*w+j]*sgx/w);}}});}
+        return result(shape(),std::move(y),std::move(e));
+    }
     Tensor sum() const {
         const float total = std::accumulate(s_->data.begin(), s_->data.end(), 0.0f);
         std::vector<Edge> e;
@@ -289,6 +304,9 @@ public:
 inline Tensor mse(const Tensor& prediction, const Tensor& target) {
     return ((prediction - target) * (prediction - target)).mean();
 }
+inline Tensor cross_entropy(const Tensor& logits,const Tensor& one_hot){if(logits.shape()!=one_hot.shape()||logits.shape().size()!=2)throw std::invalid_argument("cross_entropy expects matching [batch,classes] tensors");return (logits.softmax().log()*one_hot*(-1.0f)).mean();}
+
+class Dropout { float probability_; unsigned seed_; public: Dropout(float p,unsigned seed=1):probability_(p),seed_(seed){if(p<0||p>=1)throw std::invalid_argument("dropout probability must be in [0,1)");} Tensor operator()(const Tensor& x,bool training=true)const{if(!training||probability_==0)return x;std::mt19937 rng(seed_);std::bernoulli_distribution keep(1-probability_);std::vector<float> mask(x.size());for(auto& v:mask)v=keep(rng)?1/(1-probability_):0;return x*Tensor(x.shape(),std::move(mask));} };
 
 class Linear {
     Tensor weight_;
@@ -340,5 +358,8 @@ inline Tensor dequantize(const QuantizedTensor& q){std::vector<float> v;v.reserv
 class ReLU { public: Tensor operator()(const Tensor& x) const { return x.relu(); } };
 class Sigmoid { public: Tensor operator()(const Tensor& x) const { return x.sigmoid(); } };
 class Tanh { public: Tensor operator()(const Tensor& x) const { return x.tanh(); } };
+class Softmax { public: Tensor operator()(const Tensor& x) const { return x.softmax(); } };
+class LayerNorm { float eps_; public: explicit LayerNorm(float eps=1e-5f):eps_(eps){} Tensor operator()(const Tensor& x)const{return x.layer_norm(eps_);} };
+class Sequential { std::vector<std::function<Tensor(const Tensor&)>> layers_; public: template<class Layer> Sequential& add(Layer layer){layers_.emplace_back([layer](const Tensor& x){return layer(x);});return *this;} Tensor forward(Tensor x)const{for(const auto& layer:layers_)x=layer(x);return x;} };
 
 } // namespace litecore
