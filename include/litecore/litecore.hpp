@@ -1,0 +1,280 @@
+#pragma once
+
+#include <algorithm>
+#include <cmath>
+#include <cstddef>
+#include <functional>
+#include <memory>
+#include <numeric>
+#include <random>
+#include <stdexcept>
+#include <utility>
+#include <vector>
+
+namespace litecore {
+
+class Tensor {
+    friend class SGD;
+    struct State;
+    using Ptr = std::shared_ptr<State>;
+    struct Edge {
+        Ptr parent;
+        std::function<void(const std::vector<float>&)> propagate;
+    };
+    struct State {
+        std::vector<std::size_t> shape;
+        std::vector<float> data;
+        std::vector<float> grad;
+        bool requires_grad = false;
+        std::vector<Edge> edges;
+    };
+    Ptr s_;
+
+    explicit Tensor(Ptr s) : s_(std::move(s)) {}
+    static std::size_t count(const std::vector<std::size_t>& shape) {
+        if (shape.empty()) return 1;
+        std::size_t n = 1;
+        for (auto d : shape) {
+            if (d == 0) throw std::invalid_argument("tensor dimensions must be nonzero");
+            if (n > static_cast<std::size_t>(-1) / d) throw std::overflow_error("tensor is too large");
+            n *= d;
+        }
+        return n;
+    }
+    static Tensor result(std::vector<std::size_t> shape, std::vector<float> data,
+                         std::vector<Edge> edges = {}) {
+        auto p = std::make_shared<State>();
+        p->shape = std::move(shape);
+        p->data = std::move(data);
+        p->edges = std::move(edges);
+        p->requires_grad = !p->edges.empty();
+        return Tensor(std::move(p));
+    }
+    static std::vector<std::size_t> broadcast_shape(const auto& a, const auto& b) {
+        const auto rank = std::max(a.size(), b.size());
+        std::vector<std::size_t> out(rank, 1);
+        for (std::size_t k = 0; k < rank; ++k) {
+            const auto da = k < a.size() ? a[a.size() - 1 - k] : 1;
+            const auto db = k < b.size() ? b[b.size() - 1 - k] : 1;
+            if (da != db && da != 1 && db != 1) throw std::invalid_argument("incompatible broadcast shapes");
+            out[rank - 1 - k] = std::max(da, db);
+        }
+        return out;
+    }
+    static std::size_t broadcast_index(std::size_t flat, const std::vector<std::size_t>& out,
+                                       const std::vector<std::size_t>& in) {
+        std::size_t index = 0, stride = 1;
+        for (std::size_t k = 0; k < in.size(); ++k) {
+            const auto oi = out.size() - 1 - k;
+            const auto coord = flat % out[oi];
+            flat /= out[oi];
+            const auto d = in[in.size() - 1 - k];
+            if (d != 1) index += coord * stride;
+            stride *= d;
+        }
+        return index;
+    }
+    void require_same_shape(const Tensor& other) const {
+        if (shape() != other.shape()) throw std::invalid_argument("tensor shapes must match");
+    }
+
+public:
+    Tensor() = delete;
+    Tensor(std::vector<std::size_t> shape, std::vector<float> values, bool requires_grad = false) {
+        if (count(shape) != values.size()) throw std::invalid_argument("data size does not match shape");
+        s_ = std::make_shared<State>();
+        s_->shape = std::move(shape);
+        s_->data = std::move(values);
+        s_->requires_grad = requires_grad;
+    }
+    static Tensor scalar(float value, bool requires_grad = false) { return Tensor({}, {value}, requires_grad); }
+    static Tensor zeros(std::vector<std::size_t> shape, bool requires_grad = false) {
+        return Tensor(shape, std::vector<float>(count(shape), 0.0f), requires_grad);
+    }
+    static Tensor randn(std::vector<std::size_t> shape, unsigned seed = std::random_device{}(), float scale = 1.0f) {
+        std::mt19937 rng(seed);
+        std::normal_distribution<float> dist(0.0f, scale);
+        std::vector<float> values(count(shape));
+        for (auto& v : values) v = dist(rng);
+        return Tensor(std::move(shape), std::move(values));
+    }
+
+    const std::vector<std::size_t>& shape() const { return s_->shape; }
+    const std::vector<float>& values() const { return s_->data; }
+    const std::vector<float>& grad() const { return s_->grad; }
+    bool requires_grad() const { return s_->requires_grad; }
+    std::size_t size() const { return s_->data.size(); }
+
+    Tensor reshape(std::vector<std::size_t> shape) const {
+        if (count(shape) != size()) throw std::invalid_argument("reshape must preserve element count");
+        auto parent = s_;
+        auto out = result(std::move(shape), s_->data, {});
+        if (parent->requires_grad) {
+            out.s_->requires_grad = true;
+            out.s_->edges.push_back({parent, [parent](const auto& g) {
+                if (parent->grad.empty()) parent->grad.assign(parent->data.size(), 0.0f);
+                for (std::size_t i = 0; i < g.size(); ++i) parent->grad[i] += g[i];
+            }});
+        }
+        return out;
+    }
+    Tensor transpose() const {
+        if (shape().size() != 2) throw std::invalid_argument("transpose expects a 2D tensor");
+        const auto rows = shape()[0], cols = shape()[1];
+        std::vector<float> out(size());
+        for (std::size_t i = 0; i < rows; ++i)
+            for (std::size_t j = 0; j < cols; ++j) out[j * rows + i] = s_->data[i * cols + j];
+        auto parent = s_;
+        auto t = result({cols, rows}, std::move(out));
+        if (parent->requires_grad) {
+            t.s_->requires_grad = true;
+            t.s_->edges.push_back({parent, [parent, rows, cols](const auto& g) {
+                if (parent->grad.empty()) parent->grad.assign(parent->data.size(), 0.0f);
+                for (std::size_t i = 0; i < rows; ++i)
+                    for (std::size_t j = 0; j < cols; ++j) parent->grad[i * cols + j] += g[j * rows + i];
+            }});
+        }
+        return t;
+    }
+
+    friend Tensor operator+(const Tensor& a, const Tensor& b) {
+        const auto sh = broadcast_shape(a.shape(), b.shape());
+        std::vector<float> y(count(sh));
+        for (std::size_t i = 0; i < y.size(); ++i)
+            y[i] = a.s_->data[broadcast_index(i, sh, a.shape())] + b.s_->data[broadcast_index(i, sh, b.shape())];
+        std::vector<Edge> e;
+        if (a.requires_grad()) { auto p = a.s_; e.push_back({p, [p, sh](const auto& g) {
+            if (p->grad.empty()) p->grad.assign(p->data.size(), 0.0f);
+            for (std::size_t i = 0; i < g.size(); ++i) p->grad[broadcast_index(i, sh, p->shape)] += g[i];
+        }}); }
+        if (b.requires_grad()) { auto p = b.s_; e.push_back({p, [p, sh](const auto& g) {
+            if (p->grad.empty()) p->grad.assign(p->data.size(), 0.0f);
+            for (std::size_t i = 0; i < g.size(); ++i) p->grad[broadcast_index(i, sh, p->shape)] += g[i];
+        }}); }
+        return result(sh, std::move(y), std::move(e));
+    }
+    friend Tensor operator-(const Tensor& a, const Tensor& b) { return a + (b * -1.0f); }
+    friend Tensor operator*(const Tensor& a, const Tensor& b) {
+        const auto sh = broadcast_shape(a.shape(), b.shape());
+        std::vector<float> y(count(sh));
+        for (std::size_t i = 0; i < y.size(); ++i)
+            y[i] = a.s_->data[broadcast_index(i, sh, a.shape())] * b.s_->data[broadcast_index(i, sh, b.shape())];
+        std::vector<Edge> e;
+        if (a.requires_grad()) { auto p = a.s_; auto q = b.s_; e.push_back({p, [p, q, sh](const auto& g) {
+            if (p->grad.empty()) p->grad.assign(p->data.size(), 0.0f);
+            for (std::size_t i = 0; i < g.size(); ++i) p->grad[broadcast_index(i, sh, p->shape)] += g[i] * q->data[broadcast_index(i, sh, q->shape)];
+        }}); }
+        if (b.requires_grad()) { auto p = b.s_; auto q = a.s_; e.push_back({p, [p, q, sh](const auto& g) {
+            if (p->grad.empty()) p->grad.assign(p->data.size(), 0.0f);
+            for (std::size_t i = 0; i < g.size(); ++i) p->grad[broadcast_index(i, sh, p->shape)] += g[i] * q->data[broadcast_index(i, sh, q->shape)];
+        }}); }
+        return result(sh, std::move(y), std::move(e));
+    }
+    friend Tensor operator*(const Tensor& a, float k) {
+        std::vector<float> y = a.s_->data;
+        for (auto& v : y) v *= k;
+        std::vector<Edge> e;
+        if (a.requires_grad()) { auto p = a.s_; e.push_back({p, [p, k](const auto& g) {
+            if (p->grad.empty()) p->grad.assign(p->data.size(), 0.0f);
+            for (std::size_t i = 0; i < g.size(); ++i) p->grad[i] += g[i] * k;
+        }}); }
+        return result(a.shape(), std::move(y), std::move(e));
+    }
+    friend Tensor operator*(float k, const Tensor& a) { return a * k; }
+
+    static Tensor matmul(const Tensor& a, const Tensor& b) {
+        if (a.shape().size() != 2 || b.shape().size() != 2 || a.shape()[1] != b.shape()[0])
+            throw std::invalid_argument("matmul expects [m,k] and [k,n] tensors");
+        const auto m = a.shape()[0], k = a.shape()[1], n = b.shape()[1];
+        std::vector<float> y(m * n, 0.0f);
+        for (std::size_t i = 0; i < m; ++i)
+            for (std::size_t p = 0; p < k; ++p) {
+                const float av = a.s_->data[i * k + p];
+                for (std::size_t j = 0; j < n; ++j) y[i * n + j] += av * b.s_->data[p * n + j];
+            }
+        std::vector<Edge> e;
+        if (a.requires_grad()) { auto p = a.s_; auto q = b.s_; e.push_back({p, [p, q, m, k, n](const auto& g) {
+            if (p->grad.empty()) p->grad.assign(p->data.size(), 0.0f);
+            for (std::size_t i = 0; i < m; ++i) for (std::size_t x = 0; x < k; ++x)
+                for (std::size_t j = 0; j < n; ++j) p->grad[i * k + x] += g[i * n + j] * q->data[x * n + j];
+        }}); }
+        if (b.requires_grad()) { auto p = b.s_; auto q = a.s_; e.push_back({p, [p, q, m, k, n](const auto& g) {
+            if (p->grad.empty()) p->grad.assign(p->data.size(), 0.0f);
+            for (std::size_t x = 0; x < k; ++x) for (std::size_t j = 0; j < n; ++j)
+                for (std::size_t i = 0; i < m; ++i) p->grad[x * n + j] += q->data[i * k + x] * g[i * n + j];
+        }}); }
+        return result({m, n}, std::move(y), std::move(e));
+    }
+    Tensor relu() const {
+        std::vector<float> y = s_->data;
+        for (auto& v : y) v = std::max(0.0f, v);
+        std::vector<Edge> e;
+        if (requires_grad()) { auto p = s_; e.push_back({p, [p](const auto& g) {
+            if (p->grad.empty()) p->grad.assign(p->data.size(), 0.0f);
+            for (std::size_t i = 0; i < g.size(); ++i) if (p->data[i] > 0.0f) p->grad[i] += g[i];
+        }}); }
+        return result(shape(), std::move(y), std::move(e));
+    }
+    Tensor sum() const {
+        const float total = std::accumulate(s_->data.begin(), s_->data.end(), 0.0f);
+        std::vector<Edge> e;
+        if (requires_grad()) { auto p = s_; e.push_back({p, [p](const auto& g) {
+            if (p->grad.empty()) p->grad.assign(p->data.size(), 0.0f);
+            for (auto& v : p->grad) v += g[0];
+        }}); }
+        return result({}, {total}, std::move(e));
+    }
+    Tensor mean() const { return sum() * (1.0f / static_cast<float>(size())); }
+    void zero_grad() { s_->grad.assign(size(), 0.0f); }
+    void backward() const {
+        if (size() != 1) throw std::invalid_argument("backward requires a scalar result");
+        std::vector<Ptr> order;
+        std::vector<Ptr> visited;
+        std::function<void(const Ptr&)> visit = [&](const Ptr& p) {
+            if (std::find(visited.begin(), visited.end(), p) != visited.end()) return;
+            visited.push_back(p);
+            for (const auto& e : p->edges) visit(e.parent);
+            order.push_back(p);
+        };
+        visit(s_);
+        for (const auto& p : order) if (p->requires_grad) p->grad.assign(p->data.size(), 0.0f);
+        if (s_->grad.empty()) s_->grad.assign(size(), 0.0f);
+        s_->grad[0] = 1.0f;
+        for (auto it = order.rbegin(); it != order.rend(); ++it)
+            if ((*it)->requires_grad) for (const auto& e : (*it)->edges) e.propagate((*it)->grad);
+    }
+};
+
+inline Tensor mse(const Tensor& prediction, const Tensor& target) {
+    return ((prediction - target) * (prediction - target)).mean();
+}
+
+class Linear {
+    Tensor weight_;
+    Tensor bias_;
+public:
+    Linear(std::size_t inputs, std::size_t outputs, unsigned seed = std::random_device{}())
+        : weight_(Tensor::randn({inputs, outputs}, seed, std::sqrt(2.0f / static_cast<float>(inputs))), true),
+          bias_(Tensor::zeros({outputs}, true)) {}
+    Tensor forward(const Tensor& x) const { return Tensor::matmul(x, weight_) + bias_; }
+    Tensor& weight() { return weight_; }
+    Tensor& bias() { return bias_; }
+};
+
+class SGD {
+    float learning_rate_;
+public:
+    explicit SGD(float learning_rate) : learning_rate_(learning_rate) {
+        if (!(learning_rate > 0.0f)) throw std::invalid_argument("learning rate must be positive");
+    }
+    void step(Tensor& parameter) const {
+        if (!parameter.requires_grad()) throw std::invalid_argument("parameter does not track gradients");
+        if (parameter.grad().size() != parameter.size()) throw std::logic_error("call backward before optimizer step");
+        // Tensor's public values are immutable; the small optimizer is implemented through a trainable update helper.
+        for (std::size_t i = 0; i < parameter.s_->data.size(); ++i)
+            parameter.s_->data[i] -= learning_rate_ * parameter.s_->grad[i];
+    }
+    void step(Linear& layer) const { step(layer.weight()); step(layer.bias()); }
+};
+
+} // namespace litecore
