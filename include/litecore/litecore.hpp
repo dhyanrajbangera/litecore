@@ -279,6 +279,13 @@ public:
         }}); }
         return result({}, {total}, std::move(e));
     }
+    Tensor sum(std::size_t axis) const {
+        if(axis>=shape().size())throw std::out_of_range("reduction axis");
+        std::size_t outer=1,inner=1;for(std::size_t i=0;i<axis;++i)outer*=shape()[i];for(std::size_t i=axis+1;i<shape().size();++i)inner*=shape()[i];const auto width=shape()[axis];auto sh=shape();sh.erase(sh.begin()+axis);std::vector<float> y(outer*inner,0);
+        for(std::size_t o=0;o<outer;++o)for(std::size_t j=0;j<width;++j)for(std::size_t k=0;k<inner;++k)y[o*inner+k]+=s_->data[(o*width+j)*inner+k];
+        std::vector<Edge> e;if(requires_grad()){auto p=s_;e.push_back({p,[p,axis,outer,inner,width](const auto& g){if(p->grad.empty())p->grad.assign(p->data.size(),0);for(std::size_t o=0;o<outer;++o)for(std::size_t j=0;j<width;++j)for(std::size_t k=0;k<inner;++k)p->grad[(o*width+j)*inner+k]+=g[o*inner+k];}});}return result(sh,std::move(y),std::move(e));
+    }
+    Tensor mean(std::size_t axis) const {const auto n=shape().at(axis);return sum(axis)*(1.0f/static_cast<float>(n));}
     Tensor mean() const { return sum() * (1.0f / static_cast<float>(size())); }
     void zero_grad() { s_->grad.assign(size(), 0.0f); }
     void backward() const {
@@ -308,14 +315,17 @@ inline Tensor cross_entropy(const Tensor& logits,const Tensor& one_hot){if(logit
 
 class Dropout { float probability_; unsigned seed_; public: Dropout(float p,unsigned seed=1):probability_(p),seed_(seed){if(p<0||p>=1)throw std::invalid_argument("dropout probability must be in [0,1)");} Tensor operator()(const Tensor& x,bool training=true)const{if(!training||probability_==0)return x;std::mt19937 rng(seed_);std::bernoulli_distribution keep(1-probability_);std::vector<float> mask(x.size());for(auto& v:mask)v=keep(rng)?1/(1-probability_):0;return x*Tensor(x.shape(),std::move(mask));} };
 
-class Linear {
+class Module { public: virtual ~Module()=default; virtual Tensor forward(const Tensor&) const=0; virtual std::vector<Tensor*> parameters()=0; };
+
+class Linear : public Module {
     Tensor weight_;
     Tensor bias_;
 public:
     Linear(std::size_t inputs, std::size_t outputs, unsigned seed = std::random_device{}())
         : weight_(Tensor({inputs, outputs}, Tensor::randn({inputs, outputs}, seed, std::sqrt(2.0f / static_cast<float>(inputs))).values(), true)),
           bias_(Tensor::zeros({outputs}, true)) {}
-    Tensor forward(const Tensor& x) const { return Tensor::matmul(x, weight_) + bias_; }
+    Tensor forward(const Tensor& x) const override { return Tensor::matmul(x, weight_) + bias_; }
+    std::vector<Tensor*> parameters() override { return {&weight_,&bias_}; }
     Tensor& weight() { return weight_; }
     Tensor& bias() { return bias_; }
 };
@@ -361,5 +371,7 @@ class Tanh { public: Tensor operator()(const Tensor& x) const { return x.tanh();
 class Softmax { public: Tensor operator()(const Tensor& x) const { return x.softmax(); } };
 class LayerNorm { float eps_; public: explicit LayerNorm(float eps=1e-5f):eps_(eps){} Tensor operator()(const Tensor& x)const{return x.layer_norm(eps_);} };
 class Sequential { std::vector<std::function<Tensor(const Tensor&)>> layers_; public: template<class Layer> Sequential& add(Layer layer){layers_.emplace_back([layer](const Tensor& x){return layer(x);});return *this;} Tensor forward(Tensor x)const{for(const auto& layer:layers_)x=layer(x);return x;} };
+
+class MemoryPool { std::vector<std::vector<std::byte>> free_;std::size_t cached_=0,allocations_=0;public:std::vector<std::byte> acquire(std::size_t n){++allocations_;for(auto i=free_.begin();i!=free_.end();++i)if(i->size()>=n){auto b=std::move(*i);cached_-=b.size();free_.erase(i);b.resize(n);return b;}return std::vector<std::byte>(n);}void release(std::vector<std::byte> b){cached_+=b.size();free_.push_back(std::move(b));}std::size_t cached_bytes()const{return cached_;}std::size_t allocation_count()const{return allocations_;}void clear(){free_.clear();cached_=0;}};
 
 } // namespace litecore

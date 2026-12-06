@@ -20,7 +20,10 @@ int main(){
  Tensor param({1},{1},true);param.zero_grad();auto gradloss=(param*param).sum();gradloss.backward();Adam adam(.1f);adam.step(param);check(param.values()[0]<1,"Adam update");
  Tensor logits({2,2},{2,0,0,2},true),labels({2,2},{1,0,0,1});auto ce=cross_entropy(logits,labels);ce.backward();check(logits.grad().size()==4&&logits.grad()[0]<0,"cross entropy gradients");
  auto norm=Tensor({1,2},{2,4}).layer_norm();near(norm.values()[0],-1,"layer norm");
+ Tensor red({2,2},{1,2,3,4},true);auto rs=red.sum(0);check(rs.shape()==std::vector<std::size_t>({2}),"axis reduction shape");near(rs.values()[1],6,"axis reduction value");rs.sum().backward();near(red.grad()[3],1,"axis reduction gradient");
  Sequential seq;seq.add(ReLU{}).add(Sigmoid{});near(seq.forward(Tensor({1},{0})).values()[0],.5f,"sequential");
  auto dropped=Dropout(.5f,9)(Tensor({8},{1,1,1,1,1,1,1,1}));check(dropped.size()==8,"dropout");
+ MemoryPool pool;auto block=pool.acquire(32);pool.release(std::move(block));check(pool.cached_bytes()==32&&pool.allocation_count()==1,"memory pool accounting");
+ check(layer.parameters().size()==2,"module parameter registry");
  std::cout<<"Litecore checks passed; training loss "<<mse(layer.forward(p),y).values()[0]<<"\n";
 }
