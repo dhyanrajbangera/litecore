@@ -15,6 +15,8 @@ namespace litecore {
 
 class Tensor {
     friend class SGD;
+    friend class MomentumSGD;
+    friend class Adam;
     struct State;
     using Ptr = std::shared_ptr<State>;
     struct Edge {
@@ -136,6 +138,15 @@ public:
         }
         return t;
     }
+    Tensor slice(std::size_t axis, std::size_t begin, std::size_t end) const {
+        if(axis>=shape().size()||begin>=end||end>shape()[axis]) throw std::out_of_range("invalid tensor slice");
+        std::size_t outer=1,inner=1; for(std::size_t i=0;i<axis;++i) outer*=shape()[i]; for(std::size_t i=axis+1;i<shape().size();++i) inner*=shape()[i];
+        auto sh=shape(); sh[axis]=end-begin; std::vector<float> y(count(sh));
+        for(std::size_t o=0;o<outer;++o) std::copy_n(s_->data.begin()+o*shape()[axis]*inner+begin*inner,(end-begin)*inner,y.begin()+o*(end-begin)*inner);
+        auto p=s_; std::vector<Edge> e; if(requires_grad()) e.push_back({p,[p,axis,begin,end,outer,inner](const auto& g){if(p->grad.empty())p->grad.assign(p->data.size(),0);for(std::size_t o=0;o<outer;++o)for(std::size_t i=0;i<(end-begin)*inner;++i)p->grad[o*p->shape[axis]*inner+begin*inner+i]+=g[o*(end-begin)*inner+i];}});
+        return result(sh,std::move(y),std::move(e));
+    }
+    float at(const std::vector<std::size_t>& indices) const { if(indices.size()!=shape().size())throw std::invalid_argument("index rank mismatch");std::size_t flat=0;for(std::size_t i=0;i<indices.size();++i){if(indices[i]>=shape()[i])throw std::out_of_range("tensor index");flat=flat*shape()[i]+indices[i];}return s_->data[flat]; }
 
     friend Tensor operator+(const Tensor& a, const Tensor& b) {
         const auto sh = broadcast_shape(a.shape(), b.shape());
@@ -266,7 +277,8 @@ public:
             order.push_back(p);
         };
         visit(s_);
-        for (const auto& p : order) if (p->requires_grad) p->grad.assign(p->data.size(), 0.0f);
+        for (const auto& p : order) if (p->requires_grad && p->grad.empty()) p->grad.assign(p->data.size(), 0.0f);
+        for (const auto& p : order) if (p != s_ && p->requires_grad && !p->edges.empty()) std::fill(p->grad.begin(),p->grad.end(),0.0f);
         if (s_->grad.empty()) s_->grad.assign(size(), 0.0f);
         s_->grad[0] = 1.0f;
         for (auto it = order.rbegin(); it != order.rend(); ++it)
@@ -291,6 +303,7 @@ public:
 };
 
 class SGD {
+    friend class MomentumSGD; friend class Adam;
     float learning_rate_;
 public:
     explicit SGD(float learning_rate) : learning_rate_(learning_rate) {
@@ -305,6 +318,24 @@ public:
     }
     void step(Linear& layer) const { step(layer.weight()); step(layer.bias()); }
 };
+
+class MomentumSGD {
+    float lr_, momentum_; std::vector<float> velocity_;
+public:
+    MomentumSGD(float lr,float momentum=0.9f):lr_(lr),momentum_(momentum){if(lr<=0||momentum<0||momentum>=1)throw std::invalid_argument("invalid momentum SGD settings");}
+    void step(Tensor& p){if(p.grad().size()!=p.size())throw std::logic_error("call backward before optimizer step");if(velocity_.size()!=p.size())velocity_.assign(p.size(),0);for(std::size_t i=0;i<p.size();++i){velocity_[i]=momentum_*velocity_[i]+p.grad()[i];p.s_->data[i]-=lr_*velocity_[i];}}
+};
+
+class Adam {
+    float lr_,b1_,b2_,eps_; std::size_t step_=0; std::vector<float> m_,v_;
+public:
+    explicit Adam(float lr=1e-3f,float beta1=.9f,float beta2=.999f,float eps=1e-8f):lr_(lr),b1_(beta1),b2_(beta2),eps_(eps){if(lr<=0||beta1<=0||beta1>=1||beta2<=0||beta2>=1||eps<=0)throw std::invalid_argument("invalid Adam settings");}
+    void step(Tensor& p){if(p.grad().size()!=p.size())throw std::logic_error("call backward before optimizer step");if(m_.size()!=p.size()){m_.assign(p.size(),0);v_.assign(p.size(),0);}++step_;const float c1=1-std::pow(b1_,static_cast<float>(step_)),c2=1-std::pow(b2_,static_cast<float>(step_));for(std::size_t i=0;i<p.size();++i){auto g=p.grad()[i];m_[i]=b1_*m_[i]+(1-b1_)*g;v_[i]=b2_*v_[i]+(1-b2_)*g*g;p.s_->data[i]-=lr_*(m_[i]/c1)/(std::sqrt(v_[i]/c2)+eps_);}}
+};
+
+struct QuantizedTensor { std::vector<std::size_t> shape; std::vector<std::int8_t> data; float scale=1; };
+inline QuantizedTensor quantize_int8(const Tensor& t){float maxv=0;for(float x:t.values())maxv=std::max(maxv,std::fabs(x));float scale=maxv>0?maxv/127.0f:1.0f;QuantizedTensor q{t.shape(),{},scale};q.data.reserve(t.size());for(float x:t.values())q.data.push_back(static_cast<std::int8_t>(std::clamp(std::lround(x/scale),-127l,127l)));return q;}
+inline Tensor dequantize(const QuantizedTensor& q){std::vector<float> v;v.reserve(q.data.size());for(auto x:q.data)v.push_back(static_cast<float>(x)*q.scale);return Tensor(q.shape,std::move(v));}
 
 class ReLU { public: Tensor operator()(const Tensor& x) const { return x.relu(); } };
 class Sigmoid { public: Tensor operator()(const Tensor& x) const { return x.sigmoid(); } };

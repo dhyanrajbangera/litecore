@@ -13,8 +13,10 @@ int main(){
  Tensor t({2,2},{1,2,3,4},true); near(t.transpose().values()[1],3,"transpose"); near(t.sum().values()[0],10,"sum");
  Tensor p({4,2},{0,0,0,1,1,0,1,1}), y({4,1},{0,0,0,1}); Linear layer(2,1,7); SGD opt(.05f);
  auto first=mse(layer.forward(p),y).values()[0];
- for(int i=0;i<300;++i){auto loss=mse(layer.forward(p),y);loss.backward();opt.step(layer);}
+ for(int i=0;i<300;++i){layer.weight().zero_grad();layer.bias().zero_grad();auto loss=mse(layer.forward(p),y);loss.backward();opt.step(layer);}
  check(mse(layer.forward(p),y).values()[0]<first,"training convergence");
  bool threw=false;try{Tensor({2},{1,2})+Tensor({3},{1,2,3});}catch(const std::invalid_argument&){threw=true;}check(threw,"invalid broadcast");
+ auto q=quantize_int8(a); auto dq=dequantize(q); check(std::fabs(dq.values()[0]-a.values()[0])<.02f,"int8 roundtrip");
+ Tensor param({1},{1},true);param.zero_grad();auto gradloss=(param*param).sum();gradloss.backward();Adam adam(.1f);adam.step(param);check(param.values()[0]<1,"Adam update");
  std::cout<<"Litecore checks passed; training loss "<<mse(layer.forward(p),y).values()[0]<<"\n";
 }
