@@ -39,4 +39,17 @@ public:
 #endif
  std::vector<float> y(m*n);for(std::size_t i=0;i<m;++i)for(std::size_t x=0;x<k;++x)for(std::size_t j=0;j<n;++j)y[i*n+j]+=a.values()[i*k+x]*b.values()[x*n+j];return DeviceTensor({m,n},std::move(y));}
 };
+
+class DeviceAutogradTensor {
+ struct Node { DeviceTensor value;std::vector<float> grad;bool track;std::vector<std::pair<std::shared_ptr<Node>,std::function<void(const std::vector<float>&)>>> edges;explicit Node(DeviceTensor v,bool t):value(std::move(v)),track(t){} };
+ std::shared_ptr<Node> n_;
+ explicit DeviceAutogradTensor(std::shared_ptr<Node> n):n_(std::move(n)){}
+public:
+ explicit DeviceAutogradTensor(DeviceTensor x,bool requires_grad=false):n_(std::make_shared<Node>(std::move(x),requires_grad)){}
+ const DeviceTensor& value()const{return n_->value;}const std::vector<float>& grad()const{return n_->grad;}
+ static DeviceAutogradTensor add(const DeviceAutogradTensor&a,const DeviceAutogradTensor&b){if(a.value().shape()!=b.value().shape())throw std::invalid_argument("device add shape mismatch");std::vector<float> v(a.value().values().size());for(std::size_t i=0;i<v.size();++i)v[i]=a.value().values()[i]+b.value().values()[i];auto out=DeviceAutogradTensor(DeviceTensor(a.value().shape(),std::move(v),a.value().device()),a.n_->track||b.n_->track);if(a.n_->track){auto p=a.n_;out.n_->edges.push_back({p,[p](const auto&g){if(p->grad.empty())p->grad.assign(p->value.values().size(),0);for(std::size_t i=0;i<g.size();++i)p->grad[i]+=g[i];}});}if(b.n_->track){auto p=b.n_;out.n_->edges.push_back({p,[p](const auto&g){if(p->grad.empty())p->grad.assign(p->value.values().size(),0);for(std::size_t i=0;i<g.size();++i)p->grad[i]+=g[i];}});}return out;}
+ static DeviceAutogradTensor matmul(const DeviceAutogradTensor&a,const DeviceAutogradTensor&b){auto y=DeviceTensor::matmul(a.value(),b.value());auto m=a.value().shape()[0],k=a.value().shape()[1],n=b.value().shape()[1];auto out=DeviceAutogradTensor(std::move(y),a.n_->track||b.n_->track);if(a.n_->track){auto p=a.n_,q=b.n_;out.n_->edges.push_back({p,[p,q,m,k,n](const auto&g){const auto&bv=q->value.values();if(p->grad.empty())p->grad.assign(m*k,0);for(std::size_t i=0;i<m;++i)for(std::size_t x=0;x<k;++x)for(std::size_t j=0;j<n;++j)p->grad[i*k+x]+=g[i*n+j]*bv[x*n+j];}});}if(b.n_->track){auto p=b.n_,q=a.n_;out.n_->edges.push_back({p,[p,q,m,k,n](const auto&g){const auto&av=q->value.values();if(p->grad.empty())p->grad.assign(k*n,0);for(std::size_t x=0;x<k;++x)for(std::size_t j=0;j<n;++j)for(std::size_t i=0;i<m;++i)p->grad[x*n+j]+=av[i*k+x]*g[i*n+j];}});}return out;}
+ DeviceAutogradTensor sum()const{float total=0;for(float x:n_->value.values())total+=x;auto out=DeviceAutogradTensor(DeviceTensor({}, {total},n_->value.device()),n_->track);if(n_->track){auto p=n_;out.n_->edges.push_back({p,[p](const auto&g){if(p->grad.empty())p->grad.assign(p->value.values().size(),0);for(auto&x:p->grad)x+=g[0];}});}return out;}
+ void backward(){if(n_->value.values().size()!=1||!n_->track)throw std::invalid_argument("backward requires a tracked scalar");std::vector<std::shared_ptr<Node>> order,seen;std::function<void(std::shared_ptr<Node>)> visit=[&](auto p){if(std::find(seen.begin(),seen.end(),p)!=seen.end())return;seen.push_back(p);for(auto&e:p->edges)visit(e.first);order.push_back(p);};visit(n_);for(auto&p:order)if(p!=n_&&!p->edges.empty())p->grad.assign(p->value.values().size(),0);if(n_->grad.empty())n_->grad.assign(1,0);n_->grad[0]+=1;for(auto i=order.rbegin();i!=order.rend();++i)for(auto&e:(*i)->edges)e.second((*i)->grad);}
+};
 }
