@@ -14,3 +14,10 @@
 | Benchmarks | Litecore benchmark; optional Eigen comparison; PyTorch script. Eigen/PyTorch comparisons were skipped because not installed in this environment |
 
 The CUDA backend copies host vectors to device for each operation and returns results to host; persistent device-resident storage and autodiff on CUDA are future work. The framework is experimental and measurements are not performance claims.
+
+## Verification update
+
+- Persistent CUDA buffers now stay device-side through add/matmul; the host copy is lazy and occurs when `values()` is requested.
+- Verified CMake CUDA build and CTest on RTX 5050 with CUDA 13.5.
+- CPU 256x256 matmul comparison on identical deterministic inputs (25-run median after warmup): Litecore 2.2683 ms; NumPy 2.5.5 0.1445 ms. This compares the current simple CPU kernel with NumPy's configured backend on this machine; thread/backend settings can affect results.
+- Eigen was not installed, so the optional Eigen comparison did not run.

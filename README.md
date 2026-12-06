@@ -45,3 +45,5 @@ Enable `-DLITECORE_BUILD_BENCHMARKS=ON` for Litecore timing and an optional Eige
 CUDA kernels are a separate backend API rather than automatic Tensor device dispatch. `BasicTensor<T>` currently provides storage/indexing/sum, not autograd or broad elementwise operations. See `docs/ROADMAP.md` for the support boundary.
 
 `BasicTensor<T>` supports float64 and signed integer storage with indexing, same-shape add/subtract/multiply, and sum. Float64 supports reverse gradients for these operations; integer tensors intentionally do not track gradients. `DeviceTensor` dispatches add and 2D matmul to CUDA when either input is marked CUDA, while CPU remains the default. The current CUDA wrapper copies data to/from device per operation; it does not keep persistent GPU allocations.
+
+`DeviceTensor` now keeps a CUDA buffer across GPU operations and downloads lazily on `values()`. Benchmark script `benchmarks/numpy_compare.py` uses identical deterministic inputs to the C++ Litecore comparison; timings are local and depend on NumPy's BLAS/thread configuration.
