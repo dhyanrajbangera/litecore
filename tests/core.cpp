@@ -1,0 +1,20 @@
+#include <litecore/litecore.hpp>
+#include <cmath>
+#include <iostream>
+#include <stdexcept>
+using namespace litecore;
+void check(bool ok,const char* m){if(!ok)throw std::runtime_error(m);}
+void near(float a,float b,const char* m){check(std::fabs(a-b)<1e-4f,m);}
+int main(){
+ Tensor a({2,2},{1,2,3,4},true), b({2},{10,20});
+ auto c=a+b; check(c.shape()==std::vector<std::size_t>({2,2}),"broadcast shape"); near(c.values()[3],24,"broadcast value");
+ (a*a).sum().backward(); near(a.grad()[2],6,"multiply gradient");
+ Tensor m({2,2},{1,2,3,4},true); Tensor n({2,1},{2,1}); (Tensor::matmul(m,n)).sum().backward(); near(m.grad()[0],2,"matmul gradient");
+ Tensor t({2,2},{1,2,3,4},true); near(t.transpose().values()[1],3,"transpose"); near(t.sum().values()[0],10,"sum");
+ Tensor p({4,2},{0,0,0,1,1,0,1,1}), y({4,1},{0,0,0,1}); Linear layer(2,1,7); SGD opt(.05f);
+ auto first=mse(layer.forward(p),y).values()[0];
+ for(int i=0;i<300;++i){auto loss=mse(layer.forward(p),y);loss.backward();opt.step(layer);}
+ check(mse(layer.forward(p),y).values()[0]<first,"training convergence");
+ bool threw=false;try{Tensor({2},{1,2})+Tensor({3},{1,2,3});}catch(const std::invalid_argument&){threw=true;}check(threw,"invalid broadcast");
+ std::cout<<"Litecore checks passed; training loss "<<mse(layer.forward(p),y).values()[0]<<"\n";
+}

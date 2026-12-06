@@ -1,33 +1,34 @@
 # Litecore
 
-Litecore is a small, CPU-only C++20 neural network core. Its initial surface is deliberately narrow: contiguous `float` tensors, broadcasting, 2D matrix multiplication, reverse-mode gradients, a dense layer, ReLU/sigmoid/tanh, mean squared error, and SGD. It has no runtime dependencies and no wrapper around another tensor library.
+Litecore is a compact, dependency-free C++20 CPU neural network framework. The core is header-only and stores contiguous float32 tensors. It includes shape-safe broadcasting, 2D matrix multiplication, reverse-mode autodiff, basic activations, a dense layer, MSE, and SGD.
 
-## Build
+## Build and test
 
 ```sh
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build
+ctest --test-dir build --output-on-failure
 ./build/litecore_linear
 ```
 
-CMake 3.20+ and a C++20 compiler are required. The library is header-only and can also be consumed with `add_subdirectory()` or by adding `include/` to the include path.
+Needs CMake 3.20+ and any C++20 compiler. No external runtime library is required. Set `-DLITECORE_BUILD_BENCHMARKS=ON` for a simple local matmul timing executable; timings are measurements from your machine and are not comparative claims.
 
-## Minimal use
+## API
 
 ```cpp
 #include <litecore/litecore.hpp>
 using namespace litecore;
-
 Tensor x({2, 2}, {1, 0, 0, 1});
-Linear layer(2, 1, 123);
+Tensor target({2, 1}, {1, 0});
+Linear model(2, 1, 123);
 SGD optimizer(0.01f);
-Tensor loss = mse(layer.forward(x), Tensor({2, 1}, {1, 0}));
+Tensor loss = mse(model.forward(x), target);
 loss.backward();
-optimizer.step(layer);
+optimizer.step(model);
 ```
 
-`Tensor::backward()` currently accepts scalar outputs. Matrix multiplication is a portable baseline implementation. CUDA, quantization, advanced optimizers, and memory pooling are not implemented in this release.
+Available operations: add, subtract, multiply, divide (with broadcasting); reshape; transpose; sum; mean; ReLU; sigmoid; tanh; 2D matmul; scalar backward; zero_grad. Gradients accumulate between backward calls until zero_grad is called. The training example demonstrates a simple fit. `ctest` exercises broadcasting, gradients, transpose, invalid shapes, and training convergence.
 
-## Scope
+## Design and current limits
 
-This is an intentionally compact framework, not a drop-in replacement for PyTorch or a performance claim. Supported dtype is float32; tensors are contiguous. Indexing and slicing, serialization, automatic mixed precision, convolution, normalization, dropout, and GPU execution remain future work.
+The project favors a small, readable baseline over claiming speed without comparisons. It currently supports float32 only, contiguous storage, and 2D matmul. There is no CUDA implementation, memory pool, quantization, SIMD/OpenMP kernel, serialization, slicing/indexing, cross entropy, normalization, dropout, Sequential container, momentum, or Adam yet. The test suite is deliberately dependency-free. See `docs/ROADMAP.md` for extension stages.
