@@ -127,3 +127,63 @@ clearProfileButton?.addEventListener("click", () => {
 
 const year = document.querySelector("#year");
 if (year) year.textContent = String(new Date().getFullYear());
+
+const progressBar = document.querySelector("#scroll-progress-bar");
+let progressTicking = false;
+
+function updateScrollProgress() {
+  const scrollable = document.documentElement.scrollHeight - window.innerHeight;
+  const progress = scrollable > 0 ? window.scrollY / scrollable : 0;
+  progressBar?.style.setProperty("transform", "scaleX(" + Math.min(Math.max(progress, 0), 1) + ")");
+  progressTicking = false;
+}
+
+window.addEventListener("scroll", () => {
+  if (!progressTicking) {
+    window.requestAnimationFrame(updateScrollProgress);
+    progressTicking = true;
+  }
+}, { passive: true });
+window.addEventListener("resize", updateScrollProgress, { passive: true });
+updateScrollProgress();
+
+const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+if (!reducedMotion && "IntersectionObserver" in window) {
+  const revealTargets = document.querySelectorAll(
+    ".hero-copy, .hero-visual, .capability-strip, .section-heading, .feature-card, " +
+    ".support-table, .architecture-copy, .stack-diagram, .install-panel, .code-panel, " +
+    ".profile-inner, .closing-cta, .docs-hero, .docs-toc, .docs-section, .orcid-card"
+  );
+  document.documentElement.classList.add("has-reveal");
+  const revealObserver = new IntersectionObserver((entries, observer) => {
+    entries.forEach((entry) => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add("is-visible");
+        observer.unobserve(entry.target);
+      }
+    });
+  }, { threshold: 0.12, rootMargin: "0px 0px -5% 0px" });
+  revealTargets.forEach((element, index) => {
+    element.classList.add("will-reveal");
+    element.style.transitionDelay = (Math.min(index % 4, 3) * 65) + "ms";
+    revealObserver.observe(element);
+  });
+}
+
+const sectionLinks = Array.from(document.querySelectorAll(".primary-nav a[href^='#']"));
+if ("IntersectionObserver" in window && sectionLinks.length) {
+  const sectionObserver = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => {
+      if (!entry.isIntersecting) return;
+      const current = "#" + entry.target.id;
+      sectionLinks.forEach((link) => {
+        if (link.getAttribute("href") === current) link.setAttribute("aria-current", "location");
+        else link.removeAttribute("aria-current");
+      });
+    });
+  }, { rootMargin: "-30% 0px -60% 0px" });
+  sectionLinks.forEach((link) => {
+    const section = document.querySelector(link.getAttribute("href"));
+    if (section) sectionObserver.observe(section);
+  });
+}
