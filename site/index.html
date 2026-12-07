@@ -5,26 +5,28 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0b0e12">
   <meta name="referrer" content="strict-origin-when-cross-origin">
-  <meta name="description" content="Litecore is a compact C++20 tensor and neural network framework. Learn the API, explore the design, and get started in minutes.">
+  <meta name="description" content="Meet Litecore through an interactive 3D compute graph, then explore its compact C++20 tensor and neural network framework.">
   <link rel="canonical" href="https://dhyanrajbangera.github.io/litecore/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Litecore">
   <meta property="og:url" content="https://dhyanrajbangera.github.io/litecore/">
   <meta property="og:title" content="Litecore — Small core. Serious compute.">
-  <meta property="og:description" content="A compact C++20 library for tensor math, reverse-mode differentiation, and neural network training.">
+  <meta property="og:description" content="An interactive 3D compute graph introduces Litecore, a compact C++20 library for tensor math and neural network training.">
   <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="Litecore — Small core. Serious compute.">
-  <meta name="twitter:description" content="A compact C++20 library for tensor math, reverse-mode differentiation, and neural network training.">
+  <meta name="twitter:description" content="An interactive 3D compute graph introduces Litecore, a compact C++20 library for tensor math and neural network training.">
   <title>Litecore — Small core. Serious compute.</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="styles.css?v=motion-20261207">
+  <link rel="stylesheet" href="styles.css?v=spatial-20261207">
+  <link rel="stylesheet" href="spatial.css?v=spatial-20261207">
   <script id="google-identity-script" src="https://accounts.google.com/gsi/client" async></script>
-  <script src="app.js?v=motion-20261207" defer></script>
+  <script src="app.js?v=spatial-20261207" defer></script>
+  <script src="spatial.js?v=spatial-20261207" defer></script>
   <script type="application/ld+json">
     {"@context":"https://schema.org","@type":"SoftwareSourceCode","name":"Litecore","description":"A compact C++20 tensor and neural network framework.","codeRepository":"https://github.com/dhyanrajbangera/litecore","programmingLanguage":"C++","license":"https://spdx.org/licenses/MIT.html","isAccessibleForFree":true}
   </script>
 </head>
-<body>
+<body class="spatial-page">
   <a class="skip-link" href="#main">Skip to content</a>
   <div class="scroll-progress" aria-hidden="true"><span id="scroll-progress-bar"></span></div>
   <header class="site-header">
@@ -62,6 +64,7 @@
         <div class="hero-proof" aria-label="Project properties"><span><b>C++20</b> standard</span><i aria-hidden="true"></i><span><b>CPU</b> standard library only</span><i aria-hidden="true"></i><span><b>MIT</b> license</span></div>
       </div>
       <div class="hero-visual" role="img" aria-label="Illustration of tensor inputs flowing through matrix multiplication to an activation output">
+        <canvas class="world3d-canvas" id="world3d-canvas" aria-hidden="true"></canvas>
         <div class="visual-glow"></div><div class="visual-grid"></div>
         <div class="compute-card">
           <div class="card-top"><span class="card-label"><span class="pulse-dot"></span> COMPUTE GRAPH</span><span class="card-kebab" aria-hidden="true">•••</span></div>
