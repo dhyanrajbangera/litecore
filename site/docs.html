@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b0e12">
+  <meta name="description" content="Practical Litecore documentation: build the C++20 library, train a small model, use typed tensors, and enable the optional CUDA backend.">
+  <link rel="canonical" href="https://dhyanrajbangera.github.io/litecore/docs.html">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Litecore">
+  <meta property="og:title" content="Developer guide — Litecore">
+  <meta property="og:description" content="Build Litecore and learn its CPU, typed tensor, training, and optional CUDA APIs.">
+  <meta name="twitter:card" content="summary">
+  <title>Developer guide — Litecore</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="index.html" aria-label="Litecore home">
+        <span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
+        <span>litecore<span class="brand-dot">.</span></span>
+      </a>
+      <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="primary-nav">
+        <span class="sr-only">Toggle navigation</span><span class="menu-icon" aria-hidden="true"></span>
+      </button>
+      <nav id="primary-nav" class="primary-nav" aria-label="Main navigation">
+        <a href="index.html#features">Features</a>
+        <a href="index.html#support">Support</a>
+        <a href="#build" aria-current="location">Docs</a>
+        <a class="nav-github" href="https://github.com/dhyanrajbangera/litecore" target="_blank" rel="noreferrer">GitHub <span aria-hidden="true">↗</span></a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="docs-page">
+    <section class="section-wrap docs-hero" aria-labelledby="docs-title">
+      <p class="eyebrow"><span class="status-dot"></span> DEVELOPER GUIDE · C++20</p>
+      <h1 id="docs-title">Build it. <span class="gradient-text">Understand it.</span></h1>
+      <p>Start with the portable CPU API, train a small model, then explore typed tensors and the optional device interface.</p>
+      <div class="docs-hero-links">
+        <a class="button button-primary" href="#build">Build Litecore <span aria-hidden="true">↓</span></a>
+        <a class="button button-quiet" href="index.html#support">View support matrix <span aria-hidden="true">↗</span></a>
+      </div>
+    </section>
+
+    <div class="section-wrap docs-layout">
+      <nav class="docs-toc" aria-label="On this page">
+        <span>IN THIS GUIDE</span>
+        <a href="#build">Build &amp; run</a>
+        <a href="#train">Train a model</a>
+        <a href="#typed">Typed tensors</a>
+        <a href="#cuda">Optional CUDA</a>
+        <a href="#memory">Memory &amp; quantization</a>
+        <a href="#limits">Support boundaries</a>
+      </nav>
+
+      <article class="docs-content">
+        <section class="docs-section" id="build" aria-labelledby="build-title">
+          <p class="eyebrow">01 / GET STARTED</p>
+          <h2 id="build-title">Build and run</h2>
+          <p>Litecore’s default CPU build needs CMake 3.20 or newer and a C++20 compiler. The core library has no third-party runtime dependency.</p>
+          <div class="docs-code">
+            <div class="code-toolbar"><span>Terminal</span><button class="copy-button" type="button" data-copy-label="Build commands" data-copy="git clone https://github.com/dhyanrajbangera/litecore.git&#10;cd litecore&#10;cmake -S . -B build -DCMAKE_BUILD_TYPE=Release&#10;cmake --build build --config Release&#10;ctest --test-dir build -C Release --output-on-failure" aria-label="Copy build commands">Copy</button></div>
+            <pre><code>git clone https://github.com/dhyanrajbangera/litecore.git
+cd litecore
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build --config Release
+ctest --test-dir build -C Release --output-on-failure</code></pre>
+          </div>
+          <p>Run <code>build/litecore_linear</code> on Unix-like single-config builds (<code>build/litecore_linear.exe</code> on Windows); with Visual Studio, use <code>build/Release/litecore_linear.exe</code>.</p>
+          <p class="docs-note"><strong>Already using CMake?</strong> Add this repository with <code>add_subdirectory</code> and link your executable to the <code>litecore</code> target.</p>
+        </section>
+
+        <section class="docs-section" id="train" aria-labelledby="train-title">
+          <p class="eyebrow">02 / CORE API</p>
+          <h2 id="train-title">Train a small model</h2>
+          <p>This complete example performs one SGD step. <code>mse</code> returns a scalar loss; call <code>backward()</code> on it, update the module, then clear each trainable tensor’s gradients.</p>
+          <div class="docs-code">
+            <div class="code-toolbar"><span>train.cpp</span><button class="copy-button" type="button" data-copy-label="C++ training example" data-copy="#include &lt;litecore/litecore.hpp&gt;&#10;using namespace litecore;&#10;&#10;Tensor x({2, 2}, {1, 0, 0, 1});&#10;Tensor target({2, 1}, {1, 0});&#10;Linear model(2, 1, 123);&#10;SGD optimizer(0.01f);&#10;&#10;Tensor loss = mse(model.forward(x), target);&#10;loss.backward();&#10;optimizer.step(model);&#10;model.weight().zero_grad();&#10;model.bias().zero_grad();" aria-label="Copy C++ training example">Copy</button></div>
+            <pre><code>#include &lt;litecore/litecore.hpp&gt;
+using namespace litecore;
+
+Tensor x({2, 2}, {1, 0, 0, 1});
+Tensor target({2, 1}, {1, 0});
+Linear model(2, 1, 123);
+SGD optimizer(0.01f);
+
+Tensor loss = mse(model.forward(x), target);
+loss.backward();
+optimizer.step(model);
+model.weight().zero_grad();
+model.bias().zero_grad();</code></pre>
+          </div>
+          <p>The CPU <code>Tensor</code> type stores float32 values. Its gradients accumulate between backward calls until cleared. For deeper models, <code>Sequential</code> can register module references; keep those modules alive as long as the container uses them.</p>
+        </section>
+
+        <section class="docs-section" id="typed" aria-labelledby="typed-title">
+          <p class="eyebrow">03 / DATA TYPES</p>
+          <h2 id="typed-title">Use typed CPU tensors</h2>
+          <p><code>Tensor64</code>, <code>IntTensor</code>, and <code>Int64Tensor</code> alias <code>BasicTensor</code> for double, int32, and int64 values. Typed operations require matching shapes; these tensors do not use float32 broadcasting.</p>
+          <div class="docs-code">
+            <div class="code-toolbar"><span>typed.cpp</span><button class="copy-button" type="button" data-copy-label="Typed tensor example" data-copy="Tensor64 a({2}, {1.5, 2.5});&#10;Tensor64 b({2}, {3.0, 4.0});&#10;Tensor64 total = (a + b).sum();&#10;double value = total.values()[0];" aria-label="Copy typed tensor example">Copy</button></div>
+            <pre><code>Tensor64 a({2}, {1.5, 2.5});
+Tensor64 b({2}, {3.0, 4.0});
+Tensor64 total = (a + b).sum();
+double value = total.values()[0];</code></pre>
+          </div>
+          <p>Float64 supports gradients for implemented operations. Integer tensors are non-differentiable. See the <a class="inline-link" href="https://github.com/dhyanrajbangera/litecore/blob/main/include/litecore/typed_tensor.hpp">typed tensor header</a> for the exact API.</p>
+        </section>
+
+        <section class="docs-section" id="cuda" aria-labelledby="cuda-title">
+          <p class="eyebrow">04 / OPTIONAL BACKEND</p>
+          <h2 id="cuda-title">Enable CUDA explicitly</h2>
+          <p>Install the NVIDIA CUDA Toolkit, then configure with <code>-DLITECORE_ENABLE_CUDA=ON</code>. CUDA operations are accessed through <code>DeviceTensor</code>; the regular CPU <code>Tensor</code> remains the default API.</p>
+          <div class="docs-code">
+            <div class="code-toolbar"><span>CMake configure</span><button class="copy-button" type="button" data-copy-label="CUDA build commands" data-copy="cmake -S . -B build-cuda -DLITECORE_ENABLE_CUDA=ON&#10;cmake --build build-cuda --config Release" aria-label="Copy CUDA build commands">Copy</button></div>
+            <pre><code>cmake -S . -B build-cuda -DLITECORE_ENABLE_CUDA=ON
+cmake --build build-cuda --config Release</code></pre>
+          </div>
+          <div class="docs-code">
+            <div class="code-toolbar"><span>device API excerpt</span><button class="copy-button" type="button" data-copy-label="CUDA device example" data-copy="#include &lt;litecore/litecore.hpp&gt;&#10;#include &lt;litecore/device_tensor.hpp&gt;&#10;using namespace litecore;&#10;&#10;DeviceTensor a({2, 2}, {1, 0, 0, 1}, Device::cuda);&#10;DeviceTensor b({2, 2}, {2, 0, 0, 2}, Device::cuda);&#10;DeviceTensor c = DeviceTensor::matmul(a, b);&#10;const auto&amp; host_values = c.values();" aria-label="Copy CUDA device example">Copy</button></div>
+            <pre><code>#include &lt;litecore/litecore.hpp&gt;
+#include &lt;litecore/device_tensor.hpp&gt;
+using namespace litecore;
+
+DeviceTensor a({2, 2}, {1, 0, 0, 1}, Device::cuda);
+DeviceTensor b({2, 2}, {2, 0, 0, 2}, Device::cuda);
+DeviceTensor c = DeviceTensor::matmul(a, b);
+const auto&amp; host_values = c.values();</code></pre>
+          </div>
+          <p>Current device-dispatched operations are add and 2D matrix multiplication. Reading <code>values()</code> downloads device data when needed. <code>DeviceAutogradTensor</code> supports add, matmul, and sum; its autograd path reads values on the host and can trigger copies.</p>
+        </section>
+
+        <section class="docs-section" id="memory" aria-labelledby="memory-title">
+          <p class="eyebrow">05 / CPU EXTRAS</p>
+          <h2 id="memory-title">Memory tools and quantization</h2>
+          <p>Inspect the float32 tensor buffer pool with <code>allocation_stats()</code>; call <code>trim_tensor_pool()</code> to release its cached buffers. The library also includes INT8 quantize/dequantize helpers and quantized matrix multiplication.</p>
+          <p>Optional OpenMP loops can be enabled with <code>-DLITECORE_ENABLE_OPENMP=ON</code>. Benchmark programs report local measurements. Compare results on your hardware and workload.</p>
+        </section>
+
+        <section class="docs-section" id="limits" aria-labelledby="limits-title">
+          <p class="eyebrow">06 / SUPPORT BOUNDARY</p>
+          <h2 id="limits-title">Know the current limits</h2>
+          <ul class="docs-list">
+            <li>Float32 CPU <code>Tensor</code> is the default, general-purpose API.</li>
+            <li>Typed CPU tensors support a smaller operation set and same-shape arithmetic.</li>
+            <li>CUDA has a separate API and a narrower operation set; it is not full CPU feature parity.</li>
+            <li>CUDA autodiff performs host-side work and may transfer device data.</li>
+          </ul>
+          <div class="docs-end-links"><a class="button button-primary" href="index.html#quickstart">Back to quick start <span aria-hidden="true">↗</span></a><a class="text-link" href="https://github.com/dhyanrajbangera/litecore/blob/main/docs/ROADMAP.md">Full roadmap <span aria-hidden="true">↗</span></a></div>
+        </section>
+
+        <aside class="orcid-card" aria-label="Maintainer researcher profile">
+          <span class="orcid-mark" aria-hidden="true">iD</span>
+          <span><strong>Maintainer profile</strong><small>ORCID researcher identifier</small></span>
+          <a href="https://orcid.org/0009-0003-2171-6577" target="_blank" rel="me noreferrer">0009-0003-2171-6577 <span aria-hidden="true">↗</span></a>
+        </aside>
+      </article>
+    </div>
+  </main>
+  <p class="sr-only" id="copy-status" role="status" aria-live="polite" aria-atomic="true"></p>
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <a class="brand footer-brand" href="index.html"><span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span><span></span></span><span>litecore<span class="brand-dot">.</span></span></a>
+      <p>Small core. Serious compute.</p>
+      <nav aria-label="Footer navigation">
+        <a href="index.html">Home</a>
+        <a href="https://github.com/dhyanrajbangera/litecore" target="_blank" rel="noreferrer">GitHub</a>
+        <a href="https://orcid.org/0009-0003-2171-6577" target="_blank" rel="me noreferrer">ORCID</a>
+        <a href="https://github.com/dhyanrajbangera/litecore/blob/main/LICENSE" target="_blank" rel="noreferrer">MIT License</a>
+      </nav>
+      <small>© <span id="year">2026</span> Litecore contributors</small>
+    </div>
+  </footer>
+</body>
+</html>

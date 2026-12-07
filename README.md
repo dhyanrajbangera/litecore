@@ -46,7 +46,7 @@ See [docs/ROADMAP.md](docs/ROADMAP.md) for specific support boundaries. CUDA is 
 
 ## Website
 
-The responsive project site lives in [site/](site/). It is plain HTML, CSS, and JavaScript, so it can be served from GitHub Pages or any static web host without a build step. Hosting instructions are in [site/README.md](site/README.md).
+The responsive project site and [developer guide](https://dhyanrajbangera.github.io/litecore/docs.html) live in [site/](site/). They use plain HTML, CSS, and JavaScript and need no build step. Hosting instructions are in [site/README.md](site/README.md).
 
 ## License
 
