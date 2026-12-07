@@ -148,6 +148,25 @@ window.addEventListener("resize", updateScrollProgress, { passive: true });
 updateScrollProgress();
 
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const heroVisual = document.querySelector(".hero-visual");
+const computeCard = document.querySelector(".compute-card");
+if (!reducedMotion && window.matchMedia("(pointer: fine)").matches && heroVisual && computeCard) {
+  heroVisual.addEventListener("pointermove", (event) => {
+    const bounds = heroVisual.getBoundingClientRect();
+    const x = (event.clientX - bounds.left) / bounds.width;
+    const y = (event.clientY - bounds.top) / bounds.height;
+    computeCard.style.setProperty("--tilt-y", (x * 10 - 5).toFixed(2) + "deg");
+    computeCard.style.setProperty("--tilt-x", (2 - y * 4).toFixed(2) + "deg");
+    computeCard.style.setProperty("--pointer-x", (x * 100).toFixed(1) + "%");
+    computeCard.style.setProperty("--pointer-y", (y * 100).toFixed(1) + "%");
+  });
+  heroVisual.addEventListener("pointerleave", () => {
+    computeCard.style.setProperty("--tilt-y", "-5deg");
+    computeCard.style.setProperty("--tilt-x", "2deg");
+    computeCard.style.setProperty("--pointer-x", "50%");
+    computeCard.style.setProperty("--pointer-y", "0%");
+  });
+}
 if (!reducedMotion && "IntersectionObserver" in window) {
   const revealTargets = document.querySelectorAll(
     ".hero-copy, .hero-visual, .capability-strip, .section-heading, .feature-card, " +
