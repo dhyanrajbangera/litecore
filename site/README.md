@@ -1,6 +1,6 @@
 # Litecore website
 
-This site is static HTML, CSS, and JavaScript. It has no build step, package manager, or required server runtime. index.html is the landing page, docs.html is the developer guide, and motion.html is the interactive 31-effect Motion Lab.
+This site is static HTML, CSS, and JavaScript. It has no build step, package manager, or required server runtime. index.html is the landing page, docs.html is the developer guide, motion.html is the interactive 31-effect Motion Lab, and motion-deck.html is its full-screen slide experience.
 
 ## Preview locally
 

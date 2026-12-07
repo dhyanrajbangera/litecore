@@ -133,13 +133,17 @@ function updateDeckStatus(preferredCard) {
     return distance < nearest.distance ? { element: candidate, distance } : nearest;
   }, { element: cards[0], distance: Infinity }).element;
   deckIndex = Math.max(0, cards.indexOf(card));
-  if (deckPosition) deckPosition.innerHTML = String(deckIndex + 1).padStart(2, "0") + " <i>/</i> " + String(cards.length).padStart(2, "0");
+  const positionLabel = String(deckIndex + 1).padStart(2, "0") + " / " + String(cards.length).padStart(2, "0");
+  if (deckPosition && deckPosition.dataset.position !== positionLabel) {
+    deckPosition.innerHTML = String(deckIndex + 1).padStart(2, "0") + " <i>/</i> " + String(cards.length).padStart(2, "0");
+    deckPosition.dataset.position = positionLabel;
+  }
   if (deckPrevious) deckPrevious.disabled = deckIndex === 0;
   if (deckNext) deckNext.disabled = deckIndex === cards.length - 1;
 }
 
-if (deck && deckToggle && deckNavigation) {
-  deckToggle.addEventListener("click", () => {
+if (deck && deckNavigation) {
+  deckToggle?.addEventListener("click", () => {
     const active = deckToggle.getAttribute("aria-pressed") !== "true";
     deckToggle.setAttribute("aria-pressed", String(active));
     deckToggle.innerHTML = active ? '<span aria-hidden="true">×</span> Exit focus mode' : '<span aria-hidden="true">◫</span> Enter focus mode';

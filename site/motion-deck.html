@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#080808">
+  <meta name="description" content="Explore Litecore’s full-screen motion deck. Scroll, filter, and move through 31 interactive visual experiments.">
+  <link rel="canonical" href="https://dhyanrajbangera.github.io/litecore/motion-deck.html">
+  <title>Motion Deck — Litecore</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css?v=motion-20261207c">
+  <link rel="stylesheet" href="motion.css?v=motion-20261207c">
+  <script src="motion.js?v=motion-20261207c" defer></script>
+  <script src="app.js?v=motion-20261207c" defer></script>
+</head>
+<body class="motion-page motion-deck-page motion-deck-active">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="scroll-progress" aria-hidden="true"><span id="scroll-progress-bar"></span></div>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="index.html" aria-label="Litecore home"><span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span><span></span></span><span>litecore<span class="brand-dot">.</span></span></a>
+      <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="primary-nav"><span class="sr-only">Toggle navigation</span><span class="menu-icon" aria-hidden="true"></span></button>
+      <nav id="primary-nav" class="primary-nav" aria-label="Main navigation">
+        <a href="index.html#features">Features</a>
+        <a href="index.html#architecture">Architecture</a>
+        <a href="docs.html">Docs</a>
+        <a href="motion.html">Motion lab</a>
+        <a href="motion-deck.html" aria-current="page">Focus deck</a>
+        <a href="index.html#signin">Sign in</a>
+        <a class="nav-github" href="https://github.com/dhyanrajbangera/litecore" target="_blank" rel="noreferrer">GitHub <span aria-hidden="true">↗</span></a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="motion-hero section-wrap" aria-labelledby="motion-title">
+      <p class="eyebrow"><span class="status-dot"></span> LITECORE · MOTION DECK</p>
+      <h1 id="motion-title">Scroll it.<br><span class="gradient-text">Feel it move.</span></h1>
+      <p class="motion-lede">A focused, full-screen passage through 31 motion experiments. Scroll, swipe, use the arrow keys, or step through one frame at a time.</p>
+      <div class="motion-meta"><span>31 visual moments</span><i aria-hidden="true"></i><span>Four quick filters</span><i aria-hidden="true"></i><span>Reduced-motion aware</span></div>
+    </section>
+
+    <section class="motion-toolbar section-wrap" aria-label="Filter motion experiments">
+      <div class="motion-filters" role="group" aria-label="Effect category">
+        <button type="button" data-filter="all" aria-pressed="true">All <span>31</span></button>
+        <button type="button" data-filter="story" aria-pressed="false">Scroll &amp; story</button>
+        <button type="button" data-filter="graphic" aria-pressed="false">Graphic motion</button>
+        <button type="button" data-filter="interface" aria-pressed="false">Interface</button>
+        <button type="button" data-filter="play" aria-pressed="false">Playful</button>
+      </div>
+      <p id="motion-count" role="status" aria-live="polite">Showing all 31 experiments</p>
+      <div class="motion-deck-controls" aria-label="Motion deck navigation">
+        <a class="deck-mode" href="motion.html"><span aria-hidden="true">←</span> Back to gallery</a>
+        <div class="deck-navigation">
+          <button type="button" data-deck-prev aria-label="Previous motion slide">← <span>Previous</span></button>
+          <span class="deck-position" data-deck-position aria-live="polite">01 <i>/</i> 31</span>
+          <button type="button" data-deck-next aria-label="Next motion slide"><span>Next</span> →</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="motion-grid section-wrap is-deck" id="effects" aria-label="Motion deck slides">
+      <article class="effect-card" data-category="space" id="effect-01">
+        <div class="effect-art art-render" aria-hidden="true"><div class="render-orb"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><svg viewBox="0 0 260 120"><path d="M22 73 69 26l45 65 47-48 76 40M22 73l92 18 76-48 47 40"/><circle cx="22" cy="73" r="4"/><circle cx="69" cy="26" r="4"/><circle cx="114" cy="91" r="4"/><circle cx="161" cy="43" r="4"/><circle cx="237" cy="83" r="4"/></svg><span class="art-coord">FRAME 024 · GPU</span></div>
+        <div class="effect-copy"><span class="effect-number">01 / REAL-TIME RENDERING</span><h2>Compute, in motion.</h2><p>Layered SVG paths pulse like a small live compute graph.</p></div>
+      </article>
+
+      <article class="effect-card" data-category="story" id="effect-02">
+        <div class="effect-art art-story" aria-label="Scroll within this panel to reveal three story steps" tabindex="0"><div class="story-rail"><i></i></div><div class="story-step"><b>01</b><span>Input tensor</span></div><div class="story-step"><b>02</b><span>Forward pass</span></div><div class="story-step"><b>03</b><span>Gradient update</span></div><small>SCROLL THIS PANEL ↓</small></div>
+        <div class="effect-copy"><span class="effect-number">02 / SCROLLYTELLING</span><h2>Scroll tells the story.</h2><p>A contained, keyboard-scrollable narrative advances through a training step.</p></div>
+      </article>
+
+      <article class="effect-card" data-category="space" id="effect-03">
+        <div class="effect-art art-spatial" aria-hidden="true"><div class="spatial-ring ring-a"></div><div class="spatial-ring ring-b"></div><div class="spatial-cube"><i></i><i></i><i></i></div><span class="reticle">+</span><small>SPATIAL PREVIEW · 3 AXES</small></div>
+        <div class="effect-copy"><span class="effect-number">03 / AR / VR MOTION GRAPHICS</span><h2>Depth without the headset.</h2><p>A lightweight spatial mockup suggests depth; it does not request camera or VR access.</p></div>
+      </article>
+
+      <article class="effect-card" data-category="graphic" id="effect-04">
+        <div class="effect-art art-type" aria-hidden="true"><span class="type-line">TENSORS</span><span class="type-line type-line-two">IN MOTION</span><i class="type-caret"></i></div>
+        <div class="effect-copy"><span class="effect-number">04 / EXPRESSIVE TYPOGRAPHY</span><h2>Type finds its rhythm.</h2><p>Staggered words move into place, then settle into a readable headline.</p></div>
+      </article>
+
+      <article class="effect-card" data-category="play" id="effect-05">
+        <div class="effect-art art-collab" aria-hidden="true"><span class="collab-node node-one">A</span><span class="collab-node node-two">B</span><span class="collab-cursor cursor-one"><i></i><b>you</b></span><span class="collab-cursor cursor-two"><i></i><b>peer</b></span><span class="collab-note">LOCAL SIMULATION · NO NETWORK</span></div>
+        <div class="effect-copy"><span class="effect-number">05 / REAL-TIME COLLABORATIVE MOTION</span><h2>Two cursors, one canvas.</h2><p>Animated presence cues demonstrate a shared-canvas pattern locally; no users or network are involved.</p></div>
+      </article>
+
+      <article class="effect-card" data-category="graphic" id="effect-06">
+        <div class="effect-art art-ambient" aria-hidden="true"><i></i><i></i><i></i><span>AMBIENT FIELD</span></div>
+        <div class="effect-copy"><span class="effect-number">06 / AMBIENT BACKGROUND MOTION</span><h2>A little atmosphere.</h2><p>Slow, soft light drifts behind the content without competing with it.</p></div>
+      </article>
+
+      <article class="effect-card" data-category="graphic" id="effect-07">
+        <div class="effect-art art-line" aria-hidden="true"><svg viewBox="0 0 280 130"><path d="M20 102C52 102 47 25 80 25s26 81 60 81 30-78 62-78 28 42 58 42"/><path class="line-secondary" d="M20 112h240"/></svg><span>PATH · 01</span></div>
+        <div class="effect-copy"><span class="effect-number">07 / LINE ANIMATION</span><h2>Follow the trace.</h2><p>A fine SVG stroke draws along a path to guide the eye across a graph.</p></div>
+      </article>
+
+      <article class="effect-card" data-category="graphic" id="effect-08">
+        <div class="effect-art art-draw" aria-hidden="true"><svg viewBox="0 0 160 130"><path d="M82 16c-27 0-52 17-52 45 0 15 10 23 10 36 0 8-7 14-6 20 1 5 7 6 15 3l18-8c12 7 26 9 40 4 20-7 33-25 33-47 0-29-25-53-58-53Z"/><path class="draw-detail" d="M59 58h1m40 0h1M60 79c12 12 30 12 42 0"/></svg><span>DRAWING…</span></div>
+        <div class="effect-copy"><span class="effect-number">08 / SELF-DRAWING</span><h2>Outline, then reveal.</h2><p>SVG strokes write a tensor-shaped glyph from the first point to the last.</p></div>
+      </article>
+
+      <article class="effect-card" data-category="graphic" id="effect-09">
+        <div class="effect-art art-morph" aria-hidden="true"><div class="morph-shape"></div><span>SHAPE → STATE</span></div>
+        <div class="effect-copy"><span class="effect-number">09 / MORPHING</span><h2>Shape changes state.</h2><p>A rounded form morphs between node, tile, and tensor-like geometry.</p></div>
+      </article>
+
+      <article class="effect-card" data-category="interface" id="effect-10">
+        <div class="effect-art art-logo" aria-hidden="true"><div class="logo-mark"><i></i><i></i><i></i><i></i></div><span>LITECORE</span></div>
+        <div class="effect-copy"><span class="effect-number">10 / ANIMATED LOGO</span><h2>A mark with a pulse.</h2><p>The Litecore tile mark turns once, then returns to its quiet resting state.</p></div>
+      </article>
+
+      <article class="effect-card" data-category="interface" id="effect-11">
+        <div class="effect-art art-icons" aria-hidden="true"><span class="icon-demo icon-arrow">↗</span><span class="icon-demo icon-check">✓</span><span class="icon-demo icon-dots">•••</span></div>
+        <div class="effect-copy"><span class="effect-number">11 / ANIMATED ICONS</span><h2>Small signs, clear feedback.</h2><p>Hover the icon row to preview a simple arrow, confirmation, and activity cue.</p></div>
+      </article>
+
+      <article class="effect-card" data-category="interface" id="effect-12">
+        <div class="effect-art art-toggle"><label class="toggle-control"><input type="checkbox" aria-label="Toggle motion preview"><span class="toggle-track"><i></i></span><span class="toggle-label">MOTION <b class="toggle-state">OFF</b></span></label></div>
+        <div class="effect-copy"><span class="effect-number">12 / MICROINTERACTION</span><h2>A switch that answers.</h2><p>Toggle the control; the label and indicator update with a short, reduced-motion-aware response.</p></div>
+      </article>
+
+      <article class="effect-card" data-category="play" id="effect-13">
+        <div class="effect-art art-character" aria-hidden="true"><div class="tensor-friend"><span class="friend-antenna"></span><div class="friend-face"><i></i><i></i><b></b></div><div class="friend-base"><i></i><i></i><i></i></div></div><span>BYTE · TENSOR GUIDE</span></div>
+        <div class="effect-copy"><span class="effect-number">13 / CHARACTER ANIMATION</span><h2>Meet Byte.</h2><p>A tiny tensor mascot blinks and bobs as a friendly guide through the examples.</p></div>
+      </article>
+
+      <article class="effect-card" data-category="space" id="effect-14" data-tilt>
+        <div class="effect-art art-faux3d" aria-hidden="true"><div class="depth-card card-back"></div><div class="depth-card card-mid"></div><div class="depth-card card-front"><span>Tensor</span><b>[ 4 × 4 ]</b><i>···</i></div><small>MOVE POINTER</small></div>
+        <div class="effect-copy"><span class="effect-number">14 / FAUX 3D</span><h2>Layers add dimension.</h2><p>Three CSS planes react to pointer position for a lightweight depth effect.</p></div>
+      </article>
+
+      <article class="effect-card" data-category="story" id="effect-15">
+        <div class="effect-art art-horizontal" aria-label="Scrollable horizontal sequence" tabindex="0"><div><b>01</b><span>Tensor</span></div><div><b>02</b><span>Matmul</span></div><div><b>03</b><span>Gradient</span></div><div><b>04</b><span>Update</span></div><small>SCROLL →</small></div>
+        <div class="effect-copy"><span class="effect-number">15 / VERTICAL + HORIZONTAL SCROLL</span><h2>Scroll on two axes.</h2><p>This native, snap-aligned strip stays keyboard-scrollable and touch friendly.</p></div>
+      </article>
+
+      <article class="effect-card" data-category="space" id="effect-16">
+        <div class="effect-art art-mixed" aria-hidden="true"><div class="mixed-orb"></div><span class="mixed-sticker">DATA<br>IN MOTION</span><small>VECTOR + TYPE + LIGHT</small></div>
+        <div class="effect-copy"><span class="effect-number">16 / MIXED MEDIA</span><h2>Combine visual languages.</h2><p>Typography, gradients, and geometric forms share one carefully layered frame.</p></div>
+      </article>
+
+      <article class="effect-card" data-category="graphic" id="effect-17">
+        <div class="effect-art art-liquid" aria-hidden="true"><i></i><i></i><i></i><span>FLOW STATE</span></div>
+        <div class="effect-copy"><span class="effect-number">17 / LIQUID MOTION</span><h2>Let color flow.</h2><p>Slow, overlapping shapes create a liquid-like transition between states.</p></div>
+      </article>
+
+      <article class="effect-card" data-category="graphic" id="effect-18">
+        <div class="effect-art art-gradient" aria-hidden="true"><div></div><span>COLOR FIELD · LIVE</span></div>
+        <div class="effect-copy"><span class="effect-number">18 / ANIMATED GRADIENT</span><h2>Light drifts through color.</h2><p>A restrained animated gradient adds dimension to the surface.</p></div>
+      </article>
+
+      <article class="effect-card" data-category="space" id="effect-19">
+        <div class="effect-art art-isometric" aria-hidden="true"><div class="iso-grid"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><span>CPU · 3 LAYERS</span></div>
+        <div class="effect-copy"><span class="effect-number">19 / ISOMETRIC</span><h2>See the stack from above.</h2><p>Isometric tiles turn abstract layers into a legible spatial map.</p></div>
+      </article>
+
+      <article class="effect-card" data-category="graphic" id="effect-20">
+        <div class="effect-art art-background" aria-hidden="true"><div class="background-grid"></div><i></i><i></i><i></i><i></i><span>QUIET BACKGROUND MOTION</span></div>
+        <div class="effect-copy"><span class="effect-number">20 / BACKGROUND ANIMATION</span><h2>Motion stays in the back.</h2><p>A low-contrast moving grid gives depth while preserving text contrast.</p></div>
+      </article>
+
+      <article class="effect-card" data-category="graphic" id="effect-21">
+        <div class="effect-art art-doodle" aria-hidden="true"><svg viewBox="0 0 280 130"><path d="M25 70c15-30 24 30 40 0s25-30 36 3 22 28 34-3 26-25 36 0 24 25 38-5 28 18 45 5M48 105c25 9 45 7 63-2m53-78c15-8 33-8 48 1"/></svg><span>SKETCH / 03</span></div>
+        <div class="effect-copy"><span class="effect-number">21 / DOODLE ANIMATION</span><h2>A human line through the grid.</h2><p>Hand-drawn SVG paths bring a little warmth to a technical interface.</p></div>
+      </article>
+
+      <article class="effect-card" data-category="story" id="effect-22">
+        <div class="effect-art art-transition"><div class="transition-panel"><span class="transition-page current-page">01 <b>SETUP</b></span><span class="transition-page next-page">02 <b>TRAIN</b></span></div><button class="demo-button" type="button" data-transition-demo>Run transition <span aria-hidden="true">↗</span></button></div>
+        <div class="effect-copy"><span class="effect-number">22 / PAGE TRANSITION</span><h2>Move between states.</h2><p>Replay a short crossfade and slide between two in-place page previews.</p></div>
+      </article>
+
+      <article class="effect-card" data-category="story" id="effect-23">
+        <div class="effect-art art-hero" aria-hidden="true"><span>SMALL CORE.</span><b>SERIOUS COMPUTE.</b><i></i></div>
+        <div class="effect-copy"><span class="effect-number">23 / HERO SECTION</span><h2>Make the first frame count.</h2><p>Staged motion gives a headline and illustration a deliberate entrance.</p></div>
+      </article>
+
+      <article class="effect-card" data-category="loading" id="effect-24">
+        <div class="effect-art art-skeleton" aria-hidden="true"><div class="skeleton-image"></div><div class="skeleton-lines"><i></i><i></i><i></i></div><span>PREVIEW ONLY · NOT A PAGE LOAD</span></div>
+        <div class="effect-copy"><span class="effect-number">24 / LOADING SKELETON</span><h2>Show the shape of what’s next.</h2><p>A shimmer placeholder demonstrates loading structure without delaying this page.</p></div>
+      </article>
+
+      <article class="effect-card" data-category="loading" id="effect-25">
+        <div class="effect-art art-loading" aria-hidden="true"><div class="load-ring"><i></i></div><span>PREVIEW LOADER</span></div>
+        <div class="effect-copy"><span class="effect-number">25 / LOADING ANIMATION</span><h2>Wait with a signal.</h2><p>A compact spinner communicates activity without fake progress claims.</p></div>
+      </article>
+
+      <article class="effect-card" data-category="interface" id="effect-26">
+        <div class="effect-art art-hover"><button type="button" class="hover-tile">Hover me <span aria-hidden="true">↗</span></button></div>
+        <div class="effect-copy"><span class="effect-number">26 / HOVER EFFECTS</span><h2>Respond to a pointer.</h2><p>Try the raised surface and arrow shift; keyboard focus has a visible equivalent.</p></div>
+      </article>
+
+      <article class="effect-card" data-category="interface" id="effect-27">
+        <div class="effect-art art-neumorphic"><button type="button" class="neo-button">Press to compute <span>→</span></button></div>
+        <div class="effect-copy"><span class="effect-number">27 / NEUMORPHIC</span><h2>Soft edges, clear state.</h2><p>A subtle pressed surface shows how tactile depth can support an action.</p></div>
+      </article>
+
+      <article class="effect-card" data-category="interface" id="effect-28">
+        <div class="effect-art art-glass"><div class="glass-panel"><span>GLASS LAYER</span><b>Tensor field</b><i>∑ xᵢ · wᵢ</i></div></div>
+        <div class="effect-copy"><span class="effect-number">28 / GLASSMORPHIC</span><h2>Let the background through.</h2><p>Blurred translucency is used on one contained panel, with contrast kept intact.</p></div>
+      </article>
+
+      <article class="effect-card" data-category="interface" id="effect-29">
+        <div class="effect-art art-clay"><button type="button" class="clay-button" aria-label="Clay-style compute control"><i></i><i></i><i></i></button><span>SOFT VOLUME</span></div>
+        <div class="effect-copy"><span class="effect-number">29 / CLAYMORPHIC</span><h2>Round out the interface.</h2><p>A small clay-like control bounces once and settles into a soft form.</p></div>
+      </article>
+
+      <article class="effect-card" data-category="play" id="effect-30">
+        <div class="effect-art art-flipbook"><div class="flip-book"><div class="flip-page page-under"><span>02</span><b>Backward</b></div><div class="flip-page page-top" id="flip-page"><span>01</span><b>Forward</b></div></div><button class="demo-button" type="button" data-flipbook aria-label="Turn to the next flipbook page">Turn page <span aria-hidden="true">↻</span></button></div>
+        <div class="effect-copy"><span class="effect-number">30 / ANIMATED FLIPBOOK</span><h2>Turn to the next step.</h2><p>Flip between two short pages with a button that works by keyboard or pointer.</p></div>
+      </article>
+
+      <article class="effect-card" data-category="play" id="effect-31">
+        <div class="effect-art art-stop" aria-hidden="true"><div class="stop-object"><i></i><i></i><i></i><i></i></div><span>FRAME BY FRAME</span><b>08 FPS</b></div>
+        <div class="effect-copy"><span class="effect-number">31 / STOP-MOTION</span><h2>Let each frame show.</h2><p>Stepped keyframes create a tactile frame-by-frame movement.</p></div>
+      </article>
+    </section>
+
+    <section class="motion-note section-wrap">
+      <p class="eyebrow">MOTION WITH INTENT</p>
+      <h2>Keep the interface in control.</h2>
+      <p>These are isolated visual experiments, not 31 effects running across every page. The demos use no animation platform, collect no cursor data, and honor your system’s reduced-motion setting. Collaborative and spatial examples are local visual simulations. The ideas were inspired by <a href="https://www.svgator.com/blog/website-animation-examples-and-effects/" target="_blank" rel="noreferrer">the motion-effects reference you shared</a>.</p>
+      <a href="index.html">Back to Litecore <span aria-hidden="true">↗</span></a>
+    </section>
+  </main>
+
+  <footer class="site-footer"><div class="footer-inner"><a class="brand footer-brand" href="index.html"><span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span><span></span></span><span>litecore<span class="brand-dot">.</span></span></a><p>Motion, made meaningful.</p><nav aria-label="Footer navigation"><a href="index.html">Home</a><a href="docs.html">Docs</a><a href="https://github.com/dhyanrajbangera/litecore" target="_blank" rel="noreferrer">GitHub</a></nav><small>© <span id="year">2026</span> Litecore contributors</small></div></footer>
+</body>
+</html>

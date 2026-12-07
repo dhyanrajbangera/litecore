@@ -5,7 +5,7 @@
 
 Litecore is a compact, header-first C++20 library for tensor operations and small neural networks. It provides a portable CPU core, reverse-mode differentiation for supported operations, trainable modules, and an optional CUDA API.
 
-[Website](https://dhyanrajbangera.github.io/litecore/) · [Developer guide](https://dhyanrajbangera.github.io/litecore/docs.html) · [Motion Lab](https://dhyanrajbangera.github.io/litecore/motion.html) · [Roadmap and support limits](docs/ROADMAP.md)
+[Website](https://dhyanrajbangera.github.io/litecore/) · [Developer guide](https://dhyanrajbangera.github.io/litecore/docs.html) · [Motion Lab](https://dhyanrajbangera.github.io/litecore/motion.html) · [Focus deck](https://dhyanrajbangera.github.io/litecore/motion-deck.html) · [Roadmap and support limits](docs/ROADMAP.md)
 
 ## Build
 
@@ -68,7 +68,7 @@ For example, configure an OpenMP build with `-DLITECORE_ENABLE_OPENMP=ON`. CUDA 
 
 ## Project resources
 
-- [Developer guide](site/docs.html), [Motion Lab](site/motion.html), and [project website](site/)
+- [Developer guide](site/docs.html), [Motion Lab](site/motion.html), [Focus deck](site/motion-deck.html), and [project website](site/)
 - [Contributing](CONTRIBUTING.md)
 - [Security policy](SECURITY.md)
 - [License](LICENSE)
