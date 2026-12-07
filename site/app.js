@@ -58,7 +58,7 @@ const profileName = document.querySelector("#profile-name");
 const profileEmail = document.querySelector("#profile-email");
 const profileInitial = document.querySelector("#profile-initial");
 const clearProfileButton = document.querySelector("#clear-profile");
-const googleClientId = "259098567262-u4qhvb053ksijge41knih6cervmeqj5k.apps.googleusercontent.com";
+const googleClientId = "225651964687-sbtt4cofgr24dl0bpkbejj1knu45prbl.apps.googleusercontent.com";
 let googleButtonReady = false;
 
 function decodeGoogleCredential(credential) {
