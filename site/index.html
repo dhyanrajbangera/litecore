@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0b0e12">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="description" content="Litecore is a compact C++20 tensor and neural network framework. Learn the API, explore the design, and get started in minutes.">
   <link rel="canonical" href="https://dhyanrajbangera.github.io/litecore/">
   <meta property="og:type" content="website">
@@ -17,6 +18,7 @@
   <title>Litecore — Small core. Serious compute.</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="styles.css">
+  <script id="google-identity-script" src="https://accounts.google.com/gsi/client" async></script>
   <script src="app.js" defer></script>
   <script type="application/ld+json">
     {"@context":"https://schema.org","@type":"SoftwareSourceCode","name":"Litecore","description":"A compact C++20 tensor and neural network framework.","codeRepository":"https://github.com/dhyanrajbangera/litecore","programmingLanguage":"C++","license":"https://spdx.org/licenses/MIT.html","isAccessibleForFree":true}
@@ -38,6 +40,7 @@
         <a href="#architecture">Architecture</a>
         <a href="#support">Support</a>
         <a href="docs.html">Docs</a>
+        <a href="#signin">Sign in</a>
         <a href="#quickstart">Quick start</a>
         <a class="nav-github" href="https://github.com/dhyanrajbangera/litecore" target="_blank" rel="noreferrer">GitHub <span aria-hidden="true">↗</span></a>
       </nav>
@@ -132,6 +135,25 @@ model.weight().zero_grad();
 model.bias().zero_grad();</code></pre>
           </div>
           <p class="code-caption">One training step. Repeat it to continue training.</p>
+        </div>
+      </div>
+    </section>
+    <section class="profile-section" id="signin" aria-labelledby="signin-title">
+      <div class="section-wrap profile-inner">
+        <div class="profile-copy">
+          <p class="eyebrow">OPTIONAL · GOOGLE IDENTITY</p>
+          <h2 id="signin-title">Show your Google profile.</h2>
+          <p>This static site has no user accounts. Signing in displays your Google name and email in this browser for this visit; Litecore doesn’t save your profile or ID token.</p>
+        </div>
+        <div class="profile-widget">
+          <div id="google-button-host" aria-label="Google sign-in button"></div>
+          <div class="google-profile" id="google-profile" hidden>
+            <span class="profile-avatar" aria-hidden="true" id="profile-initial">G</span>
+            <span class="profile-fields"><strong id="profile-name"></strong><small id="profile-email"></small></span>
+            <button class="clear-profile" id="clear-profile" type="button">Clear profile</button>
+          </div>
+          <p class="profile-status" id="google-status" role="status" aria-live="polite" aria-atomic="true">Loading Google sign-in…</p>
+          <p class="profile-privacy">Profile display only. This does not create an account or unlock private features.</p>
         </div>
       </div>
     </section>

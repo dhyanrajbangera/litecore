@@ -17,3 +17,5 @@ The repository includes a GitHub Actions workflow at .github/workflows/pages.yml
 ## Accessibility and browser support
 
 The layout adapts to narrow screens and keyboard use. It includes semantic landmarks, a skip link, visible focus styles, labeled navigation, Escape-to-close mobile navigation, reduced-motion handling, and system fonts. The copy button requires the Clipboard API; if the browser blocks clipboard access, the commands remain visible to copy manually.
+
+The homepage uses Google's Identity Services for the optional profile display. Add https://dhyanrajbangera.github.io as an authorized JavaScript origin for the supplied web client ID. This static integration only displays the returned name and email for the current page visit; it does not create a server session, store the ID token, or protect account data.

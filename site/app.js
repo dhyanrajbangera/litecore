@@ -50,5 +50,80 @@ document.querySelectorAll("[data-copy]").forEach((button) => {
   });
 });
 
+const googleButtonHost = document.querySelector("#google-button-host");
+const googleScript = document.querySelector("#google-identity-script");
+const googleStatus = document.querySelector("#google-status");
+const googleProfile = document.querySelector("#google-profile");
+const profileName = document.querySelector("#profile-name");
+const profileEmail = document.querySelector("#profile-email");
+const profileInitial = document.querySelector("#profile-initial");
+const clearProfileButton = document.querySelector("#clear-profile");
+const googleClientId = "259098567262-u4qhvb053ksijge41knih6cervmeqj5k.apps.googleusercontent.com";
+let googleButtonReady = false;
+
+function decodeGoogleCredential(credential) {
+  const encoded = credential.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+  const padded = encoded + "=".repeat((4 - (encoded.length % 4)) % 4);
+  const bytes = Uint8Array.from(atob(padded), (character) => character.charCodeAt(0));
+  return JSON.parse(new TextDecoder().decode(bytes));
+}
+
+function handleGoogleCredential(response) {
+  try {
+    const claims = decodeGoogleCredential(response.credential);
+    const name = typeof claims.name === "string" ? claims.name : "Google profile";
+    const email = typeof claims.email === "string" ? claims.email : "";
+    profileName.textContent = name;
+    profileEmail.textContent = email;
+    profileInitial.textContent = Array.from(name.trim())[0]?.toUpperCase() || "G";
+    googleProfile.hidden = false;
+    googleButtonHost.hidden = true;
+    googleStatus.textContent = "Google profile shown for this visit. Nothing was saved.";
+  } catch {
+    googleStatus.textContent = "Google returned a profile that this page could not read. Please try again.";
+  }
+}
+
+function initializeGoogleSignIn() {
+  if (googleButtonReady || !window.google?.accounts?.id || !googleButtonHost) return;
+  try {
+    window.google.accounts.id.initialize({
+      client_id: googleClientId,
+      callback: handleGoogleCredential,
+      auto_select: false
+    });
+    window.google.accounts.id.renderButton(googleButtonHost, {
+      type: "standard",
+      theme: "outline",
+      size: "large",
+      text: "signin_with",
+      shape: "rectangular",
+      logo_alignment: "left",
+      width: 280
+    });
+    googleButtonReady = true;
+    googleStatus.textContent = "Sign in with Google to display your profile for this visit.";
+  } catch {
+    googleStatus.textContent = "Google sign-in is unavailable. Check that this site is an authorized origin for the client ID.";
+  }
+}
+
+if (googleButtonHost) {
+  if (window.google?.accounts?.id) initializeGoogleSignIn();
+  else if (googleScript) {
+    googleScript.addEventListener("load", initializeGoogleSignIn, { once: true });
+    googleScript.addEventListener("error", () => {
+      googleStatus.textContent = "Google sign-in could not load. Check your connection and the authorized site origin.";
+    }, { once: true });
+  }
+}
+
+clearProfileButton?.addEventListener("click", () => {
+  window.google?.accounts?.id?.disableAutoSelect?.();
+  googleProfile.hidden = true;
+  googleButtonHost.hidden = false;
+  googleStatus.textContent = "Profile cleared from this page.";
+});
+
 const year = document.querySelector("#year");
 if (year) year.textContent = String(new Date().getFullYear());
