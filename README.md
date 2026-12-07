@@ -1,53 +1,76 @@
 # Litecore
 
-Litecore is a compact C++20 tensor and neural network framework. Its core is a header-first library with a portable CPU path, reverse-mode autodiff, trainable modules, optimizers, and an optional CUDA backend.
+[![CI](https://github.com/dhyanrajbangera/litecore/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/dhyanrajbangera/litecore/actions/workflows/ci.yml)
+[![MIT License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-[Project website](https://dhyanrajbangera.github.io/litecore/) · [Roadmap](docs/ROADMAP.md) · [MIT License](LICENSE)
+Litecore is a compact, header-first C++20 library for tensor operations and small neural networks. It provides a portable CPU core, reverse-mode differentiation for supported operations, trainable modules, and an optional CUDA API.
 
-## Get started
+[Website](https://dhyanrajbangera.github.io/litecore/) · [Developer guide](https://dhyanrajbangera.github.io/litecore/docs.html) · [Roadmap and support limits](docs/ROADMAP.md)
 
-Requirements: CMake 3.20+ and a C++20 compiler.
+## Build
 
-    git clone https://github.com/dhyanrajbangera/litecore.git
-    cd litecore
-    cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
-    cmake --build build
-    ctest --test-dir build --output-on-failure
+Requirements: CMake 3.20 or newer and a C++20 compiler. The standard CPU build has no required third-party dependencies.
 
-The litecore_linear example trains a small model. Litecore has no required runtime dependencies.
+```sh
+git clone https://github.com/dhyanrajbangera/litecore.git
+cd litecore
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build --parallel
+ctest --test-dir build --output-on-failure
+```
 
-## Example
+The build produces `litecore_linear`, a small training example. With a single-configuration generator it is at `build/litecore_linear` (or `build/litecore_linear.exe` on Windows); Visual Studio places it under `build/Release/`.
 
-    #include <litecore/litecore.hpp>
-    using namespace litecore;
+## Use Litecore
 
-    Tensor x({2, 2}, {1, 0, 0, 1});
-    Tensor target({2, 1}, {1, 0});
-    Linear model(2, 1, 123);
-    SGD optimizer(0.01f);
+Link the `litecore` CMake interface target and include the public header:
 
-    Tensor loss = mse(model.forward(x), target);
-    loss.backward();
-    optimizer.step(model);
-    model.weight().zero_grad();
-    model.bias().zero_grad();
+```cpp
+#include <litecore/litecore.hpp>
 
-## Capabilities
+using namespace litecore;
 
-- Float32 tensors with broadcasting, slicing, indexing, elementwise math, 2D matrix multiplication, and reductions.
-- Reverse-mode autodiff for supported operations.
-- Typed CPU tensors for float64, int32, and int64, with typed arithmetic and reductions; float64 supports gradients for its implemented operations.
-- Neural modules, parameter registration, common activations and losses, and SGD, MomentumSGD, and Adam optimizers.
-- Reusable CPU tensor and gradient buffers with allocation diagnostics.
-- Optional OpenMP CPU loops and an opt-in CUDA backend for supported operations.
-- INT8 quantization utilities and local benchmark programs.
+Tensor inputs({2, 2}, {1, 0, 0, 1});
+Tensor targets({2, 1}, {1, 0});
+Linear model(2, 1, 123);
+SGD optimizer(0.01f);
 
-See [docs/ROADMAP.md](docs/ROADMAP.md) for specific support boundaries. CUDA is optional and must be enabled at configure time with -DLITECORE_ENABLE_CUDA=ON; it is not required for CPU builds.
+Tensor loss = mse(model.forward(inputs), targets);
+loss.backward();
+optimizer.step(model);
+model.weight().zero_grad();
+model.bias().zero_grad();
+```
 
-## Website
+For a complete buildable example, see [`examples/linear.cpp`](examples/linear.cpp).
 
-The responsive project site and [developer guide](https://dhyanrajbangera.github.io/litecore/docs.html) live in [site/](site/). They use plain HTML, CSS, and JavaScript and need no build step. Hosting instructions are in [site/README.md](site/README.md).
+## What is included
 
-## License
+- Float32 `Tensor`: elementwise arithmetic, broadcasting, indexing, reshape, transpose, slicing, 2D matrix multiplication, reductions, and reverse-mode autodiff for supported operations.
+- `BasicTensor<T>`: typed CPU storage and operations for float64, int32, and int64. Float64 gradients cover supported operations; integer tensors are non-differentiable.
+- Modules and training: `Linear`, `Sequential`, parameter registration, common activations and losses, `LayerNorm`, `Dropout`, SGD, MomentumSGD, and Adam.
+- CPU utilities: reusable tensor and gradient buffers, allocation counters, optional OpenMP loops, and INT8 quantization helpers.
+- Optional CUDA API: device addition and 2D matrix multiplication. CUDA autodiff supports add, matmul, and sum, with gradient calculations that read values on the host.
 
-Litecore is released under the MIT License. See [LICENSE](LICENSE).
+See the [support matrix and roadmap](docs/ROADMAP.md) for exact operation coverage and current limits. CUDA uses a separate device API; it is not automatic dispatch from the default `Tensor` API.
+
+## CMake options
+
+| Option | Default | Purpose |
+| --- | --- | --- |
+| `LITECORE_BUILD_EXAMPLES` | `ON` | Build the linear model example. |
+| `LITECORE_BUILD_TESTS` | `ON` | Build and register CPU tests with CTest. |
+| `LITECORE_BUILD_BENCHMARKS` | `OFF` | Build local CPU benchmark programs. |
+| `LITECORE_ENABLE_OPENMP` | `OFF` | Require and enable OpenMP CPU loops. |
+| `LITECORE_ENABLE_CUDA` | `OFF` | Enable the optional CUDA backend; requires a CUDA toolkit and compiler. |
+
+For example, configure an OpenMP build with `-DLITECORE_ENABLE_OPENMP=ON`. CUDA builds use `-DLITECORE_ENABLE_CUDA=ON` and require a CUDA-capable toolchain. Keep optional backends disabled for a dependency-free CPU build.
+
+## Project resources
+
+- [Developer guide](site/docs.html) and [project website](site/)
+- [Contributing](CONTRIBUTING.md)
+- [Security policy](SECURITY.md)
+- [License](LICENSE)
+
+Litecore is an actively developed project. Review the roadmap before depending on a particular operation or backend. Benchmark results are machine- and workload-specific and are not general performance guarantees.

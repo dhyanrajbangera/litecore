@@ -148,6 +148,31 @@ window.addEventListener("resize", updateScrollProgress, { passive: true });
 updateScrollProgress();
 
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const signInSection = document.querySelector("#signin");
+const signInWidget = document.querySelector(".profile-widget");
+if (!reducedMotion && window.matchMedia("(pointer: fine)").matches && signInSection && signInWidget) {
+  signInSection.addEventListener("pointermove", (event) => {
+    const bounds = signInSection.getBoundingClientRect();
+    const x = (event.clientX - bounds.left) / bounds.width;
+    const y = (event.clientY - bounds.top) / bounds.height;
+    const inverseX = 1 - Math.min(Math.max(x, 0), 1);
+    const inverseY = 1 - Math.min(Math.max(y, 0), 1);
+    signInSection.style.setProperty("--signin-light-x", (inverseX * 100).toFixed(1) + "%");
+    signInSection.style.setProperty("--signin-light-y", (inverseY * 100).toFixed(1) + "%");
+    signInWidget.style.setProperty("--signin-tilt-y", ((0.5 - x) * 7).toFixed(2) + "deg");
+    signInWidget.style.setProperty("--signin-tilt-x", ((y - 0.5) * 6).toFixed(2) + "deg");
+    signInWidget.style.setProperty("--signin-shift-x", ((0.5 - x) * 5).toFixed(1) + "px");
+    signInWidget.style.setProperty("--signin-shift-y", ((0.5 - y) * 4).toFixed(1) + "px");
+  });
+  signInSection.addEventListener("pointerleave", () => {
+    signInSection.style.setProperty("--signin-light-x", "50%");
+    signInSection.style.setProperty("--signin-light-y", "50%");
+    signInWidget.style.setProperty("--signin-tilt-y", "0deg");
+    signInWidget.style.setProperty("--signin-tilt-x", "0deg");
+    signInWidget.style.setProperty("--signin-shift-x", "0px");
+    signInWidget.style.setProperty("--signin-shift-y", "0px");
+  });
+}
 const heroVisual = document.querySelector(".hero-visual");
 const computeCard = document.querySelector(".compute-card");
 if (!reducedMotion && window.matchMedia("(pointer: fine)").matches && heroVisual && computeCard) {

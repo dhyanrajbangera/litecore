@@ -143,10 +143,11 @@ model.bias().zero_grad();</code></pre>
       <div class="section-wrap profile-inner">
         <div class="profile-copy">
           <p class="eyebrow">OPTIONAL · GOOGLE IDENTITY</p>
-          <h2 id="signin-title">Show your Google profile.</h2>
-          <p>This static site has no user accounts. Signing in displays your Google name and email in this browser for this visit; Litecore doesn’t save your profile or ID token.</p>
+          <h2 id="signin-title">A profile for this visit.</h2>
+          <p>Sign in with Google to display your name and email here. Litecore has no account backend, and your profile is not saved.</p>
         </div>
         <div class="profile-widget">
+          <div class="profile-widget-label"><span><i aria-hidden="true"></i> GOOGLE PROFILE</span><small>THIS VISIT ONLY</small></div>
           <div id="google-button-host" aria-label="Google sign-in button"></div>
           <div class="google-profile" id="google-profile" hidden>
             <span class="profile-avatar" aria-hidden="true" id="profile-initial">G</span>

@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Read the developer guide
+    url: https://dhyanrajbangera.github.io/litecore/docs.html
+    about: Check setup instructions and API notes before opening an issue.

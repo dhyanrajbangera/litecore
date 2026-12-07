@@ -1,6 +1,35 @@
+# CMake and compiled output
 /build/
-cmake-build-*/
-build-*/
+/cmake-build-*/
+/build-*/
+/out/
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+CTestTestfile.cmake
+Makefile
+compile_commands.json
+*.o
+*.obj
+*.a
+*.lib
+*.so
+*.dll
+*.dylib
+*.exe
+
+# IDE and local tooling
+.vs/
+.vscode/*.user
+.idea/
+*.user
+*.suo
+
+# Python benchmark environment and bytecode
+__pycache__/
+*.py[cod]
+.venv/
+venv/
 /work/bench-venv/
 /work/pages-run-logs/
 /work/pages-run-logs.zip
