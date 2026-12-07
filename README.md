@@ -2,7 +2,7 @@
 
 Litecore is a compact C++20 tensor and neural network framework. Its core is a header-first library with a portable CPU path, reverse-mode autodiff, trainable modules, optimizers, and an optional CUDA backend.
 
-[Project website](site/index.html) · [Roadmap](docs/ROADMAP.md) · [MIT License](LICENSE)
+[Project website](https://dhyanrajbangera.github.io/litecore/) · [Roadmap](docs/ROADMAP.md) · [MIT License](LICENSE)
 
 ## Get started
 
@@ -29,7 +29,8 @@ The litecore_linear example trains a small model. Litecore has no required runti
     Tensor loss = mse(model.forward(x), target);
     loss.backward();
     optimizer.step(model);
-    model.zero_grad();
+    model.weight().zero_grad();
+    model.bias().zero_grad();
 
 ## Capabilities
 

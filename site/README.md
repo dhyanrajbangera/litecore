@@ -10,10 +10,10 @@ Open index.html directly, or serve the repository root with any static file serv
 
 ## Publish
 
-Upload the site directory to any static host, keeping index.html, styles.css, app.js, and favicon.svg together. On a host that supports subdirectory publishing, set the publish directory to site.
+Upload the site directory to any static host, keeping index.html, styles.css, app.js, favicon.svg, robots.txt, and sitemap.xml together. On a host that supports subdirectory publishing, set the publish directory to site.
 
 The repository includes a GitHub Actions workflow at .github/workflows/pages.yml that publishes this directory on pushes to main. In the repository settings, open Pages and set the publishing source to GitHub Actions. The workflow then serves the site at https://dhyanrajbangera.github.io/litecore/. The site uses relative asset paths and works at this repository subpath.
 
 ## Accessibility and browser support
 
-The layout adapts to narrow screens and keyboard use. It includes semantic landmarks, a skip link, visible focus styles, labeled navigation, reduced-motion handling, and system font fallbacks. The copy button requires the Clipboard API; if the browser blocks clipboard access, the commands remain visible to copy manually.
+The layout adapts to narrow screens and keyboard use. It includes semantic landmarks, a skip link, visible focus styles, labeled navigation, Escape-to-close mobile navigation, reduced-motion handling, and system fonts. The copy button requires the Clipboard API; if the browser blocks clipboard access, the commands remain visible to copy manually.

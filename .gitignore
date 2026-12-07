@@ -2,3 +2,5 @@
 cmake-build-*/
 build-*/
 /work/bench-venv/
+/work/pages-run-logs/
+/work/pages-run-logs.zip

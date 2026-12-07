@@ -14,11 +14,19 @@ nav?.querySelectorAll("a").forEach((link) => {
   });
 });
 
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && menuButton?.getAttribute("aria-expanded") === "true") {
+    menuButton.setAttribute("aria-expanded", "false");
+    nav?.classList.remove("is-open");
+    menuButton.focus();
+  }
+});
+
 document.querySelectorAll("[data-copy]").forEach((button) => {
   button.addEventListener("click", async () => {
     const original = button.textContent;
     try {
-      await navigator.clipboard.writeText(button.dataset.copy.replaceAll("\n", "\n"));
+      await navigator.clipboard.writeText(button.dataset.copy);
       button.textContent = "Copied";
       button.setAttribute("aria-label", "Build commands copied");
       window.setTimeout(() => {
